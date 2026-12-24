@@ -846,14 +846,14 @@ const TURNTABLE_X = 393;
 const TURNTABLE_Y = 182;
 const PARKING_SPOKE_ANGLES = [-108, -62, 74, 120, -145]; // 5 opstelsporen (6e lange spoor op 163° blijft vrij voor timer)
 
-// Traverse invoegpunt (vanaf Draaischijf 5 / Traverse 4 de rode baan op bij m=139!)
-const TRAVERSE_MERGE_M = 139;
+// Traverse invoegpunt (vanaf Draaischijf 5 / Traverse 4 de rode baan op bij m=142 — ruim voorbij Sein 6 op m=123!)
+const TRAVERSE_MERGE_M = 142;
 const TRAVERSE_PATH = [
   { x: 393, y: 182 }, // Draaischijf (5)
   { x: 414, y: 198 },
   { x: 436, y: 211 }, // Traverse (4)
-  { x: 452, y: 212 },
-  { x: 464, y: 212 }, // Aansluiting rode baan (m=139)
+  { x: 454, y: 212 },
+  { x: 474, y: 211 }, // Aansluiting rode baan (m=142)
 ];
 
 // Echte locomotieven van Stoomgroep Zuid (elk met eigen karakter, kleur, samenstelling & tempo!)
@@ -2276,17 +2276,28 @@ function stepTraverseSpawner(dtSec, lvl) {
         if (badge) badge.textContent = `🚂 ${spec.name} klaar bij Draaischijf (${Math.ceil(ps.countdownSec)}s)`;
       }
     } else {
-      // Controleer of het invoegpunt op de rode baan (m=139) ruim vrij is (26m achter & 20m voor!)
+      // Controleer of het invoegpunt op de rode baan (m=142) vrij is.
+      // Staat een andere trein stil of veilig te remmen voor ROOD Sein 6 (Traverse), dan mag de nieuwe loc direct oprijden!
       const newLen = spec.cars.reduce((s, c) => s + c.len + c.gap, 0);
       const mergeTailM = wrapM(TRAVERSE_MERGE_M - newLen);
+      const travSig = game.signals[5]; // Sein 6 (Traverse, posM=123)
       let blocked = false;
       for (const tr of game.trains) {
         const trTail = getTrainTailPos(tr);
         const trLen = getTrainLength(tr);
-        const approachingClose = forwardDistM(tr.headPos, mergeTailM) < 26;
-        const aheadClose = forwardDistM(TRAVERSE_MERGE_M, trTail) < 20;
-        const overlapping = forwardDistM(trTail, TRAVERSE_MERGE_M) <= (trLen + newLen + 2);
-        if (approachingClose || aheadClose || overlapping) {
+        const gapBehindNew = forwardDistM(tr.headPos, mergeTailM);
+        const gapAheadOfNew = forwardDistM(TRAVERSE_MERGE_M, trTail);
+        const physicallyOverlapping = (gapBehindNew < 2.0)
+          || (gapAheadOfNew < 2.0)
+          || ((gapBehindNew + gapAheadOfNew + trLen + newLen) > TRACK_LENGTH_M + 0.5);
+        const dToTravSig = travSig ? forwardDistM(tr.headPos, travSig.posM) : 999;
+        const heldBehindSein6 = (travSig && travSig.isRed && dToTravSig >= 0.4 && dToTravSig < 45)
+          || tr.stoppedAtSignal === 5
+          || tr.brakingForSignal === 5
+          || tr.speedMps < 1.2;
+        const approachingFast = !heldBehindSein6 && gapBehindNew < 18;
+        const aheadTooClose = gapAheadOfNew < 12;
+        if (physicallyOverlapping || approachingFast || aheadTooClose) {
           blocked = true;
           break;
         }
