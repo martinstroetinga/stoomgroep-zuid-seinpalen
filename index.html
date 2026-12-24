@@ -2,7 +2,10 @@
 <html lang="nl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b111b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Stoomgroep Zuid Breda — Blinde Bocht Seinbeveiliging Simulator (ESP32)</title>
 <style>
   :root {
@@ -749,11 +752,10 @@
     border-radius: 9px;
   }
 
-  .clickable-svg { cursor: pointer; }
+  .clickable-svg { cursor: pointer; touch-action: manipulation; }
   .clickable-svg:hover { filter: brightness(1.18); }
-  .draggable-svg { cursor: grab; }
-  .draggable-svg:hover { filter: brightness(1.18); }
-  .draggable-svg.dragging { cursor: grabbing; }
+  .btn, input, select, .swatch, .tab-btn, .scenario-btn, .mob-tab-btn { touch-action: manipulation; }
+
   .block-dist-bar {
     display: flex;
     flex-wrap: wrap;
@@ -768,11 +770,57 @@
     color: var(--text-dim);
   }
   .block-dist-bar b { color: var(--text); }
+  .block-hint-tap { font-family: var(--sans); font-size: 11px; color: var(--text-muted); }
 
-  /* Floating Signal Click Popover on Map */
+  /* Mobile-only navigation bar & sticky pin toggle (hidden on desktop) */
+  .mob-nav {
+    display: none;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 5px;
+  }
+  .mob-tab-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-dim);
+    border-radius: 8px;
+    padding: 8px 4px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    line-height: 1.15;
+    transition: all 0.15s;
+  }
+  .mob-tab-btn .mob-tab-ico { font-size: 15px; }
+  .mob-tab-btn.active {
+    background: var(--bg-card-hover);
+    border-color: var(--blue);
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(56,189,248,0.18);
+  }
+  .mob-only { display: none; }
+  .desk-only { display: inline; }
+  .popover-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 8, 14, 0.55);
+    z-index: 105;
+  }
+  .popover-backdrop.open { display: block; }
+
+  /* Floating Signal Click Popover (Desktop) / Bottom-Sheet (Mobile) */
   .node-popover {
-    position: absolute;
-    z-index: 40;
+    position: fixed;
+    z-index: 110;
     width: 278px;
     background: rgba(13, 22, 36, 0.97);
     border: 1.5px solid var(--blue);
@@ -879,9 +927,207 @@
   }
   .toast.show { display: block; animation: fadeIn 0.2s ease; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ===== MOBILE RESPONSIVE APP LAYOUT (<= 768px) ===== */
+  @media (max-width: 768px) {
+    body { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+    .mob-only { display: inline-flex; }
+    .desk-only { display: none; }
+
+    header {
+      position: static;
+      padding: 9px 11px;
+      gap: 8px;
+    }
+    .brand { gap: 9px; width: 100%; }
+    .brand-badge { width: 32px; height: 32px; font-size: 16px; border-radius: 8px; flex-shrink: 0; }
+    .brand h1 { font-size: 13.5px; line-height: 1.2; }
+    .brand p { display: none; }
+
+    .header-controls {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+    .header-controls .status-pill {
+      grid-column: 1 / -1;
+      justify-content: center;
+      font-size: 10.5px;
+      padding: 5px 10px;
+      text-align: center;
+    }
+    .header-controls .btn {
+      justify-content: center;
+      padding: 8px 6px;
+      font-size: 11.5px;
+      min-height: 36px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .alert-banner {
+      padding: 7px 11px;
+      font-size: 11.5px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .alert-banner .btn { width: 100%; justify-content: center; min-height: 34px; }
+
+    main {
+      padding: 0 8px 20px;
+      gap: 10px;
+    }
+
+    /* Kaart blijft op mobiel standaard vastgezet bovenin zodat je tijdens bedienen direct effect ziet */
+    .stage-card {
+      border-radius: 0 0 12px 12px;
+      margin: 0 -8px;
+      border-left: none;
+      border-right: none;
+      border-top: none;
+      position: sticky;
+      top: 0;
+      z-index: 45;
+      box-shadow: 0 6px 22px rgba(0,0,0,0.55);
+    }
+    body.mob-map-unpinned .stage-card {
+      position: relative;
+      z-index: 10;
+    }
+
+    .stage-topbar {
+      padding: 6px 10px;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .stage-legend {
+      gap: 7px 10px;
+      font-size: 10px;
+      width: 100%;
+    }
+    .stage-legend .legend-long { display: none; }
+    .sim-speed-ctrl {
+      width: 100%;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .sim-speed-ctrl select {
+      flex: 1;
+      min-height: 32px;
+      font-size: 12px;
+    }
+    .sim-speed-ctrl .btn-sm {
+      min-height: 32px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+    }
+
+    #trackSvg {
+      max-height: 44vh;
+    }
+
+    .block-dist-bar {
+      padding: 5px 10px;
+      font-size: 10px;
+      gap: 3px;
+    }
+    .block-hint-tap { display: none; }
+
+    /* Mobiele sectie-tabs onder de kaart */
+    .mob-nav { display: grid; }
+
+    /* Toon op mobiel steeds 1 overzichtelijke sectie onder de live kaart */
+    body[data-mob-tab="trains"] .mob-sec-scenarios,
+    body[data-mob-tab="trains"] .workbench { display: none; }
+
+    body[data-mob-tab="scenarios"] .mob-sec-trains,
+    body[data-mob-tab="scenarios"] .workbench { display: none; }
+
+    body[data-mob-tab="hardware"] .panel-trains,
+    body[data-mob-tab="hardware"] .mob-panel-seinhuis { display: none; }
+
+    body[data-mob-tab="seinhuis"] .panel-trains,
+    body[data-mob-tab="seinhuis"] .mob-panel-hardware { display: none; }
+
+    /* Touch-vriendelijke knoppen, invoervelden en sliders */
+    .panel { border-radius: 12px; }
+    .panel-header { padding: 10px 12px; }
+    .panel-body { padding: 10px 12px; gap: 10px; }
+
+    .tb-input {
+      font-size: 16px; /* Voorkomt automatisch inzoomen op iOS Safari */
+      padding: 8px 10px;
+      min-height: 40px;
+    }
+    .swatch { width: 28px; height: 28px; }
+    .color-picker-mini { width: 30px; height: 30px; }
+    .tb-row { gap: 8px; font-size: 12.5px; }
+    input[type="range"] { min-height: 28px; }
+    .train-builder .btn-primary { min-height: 42px; font-size: 13px; }
+
+    .train-card { padding: 10px; gap: 8px; }
+    .train-card-top { flex-direction: column; align-items: flex-start; gap: 3px; }
+    .train-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .train-actions .btn-sm {
+      min-height: 36px;
+      justify-content: center;
+      font-size: 11px;
+      padding: 5px 4px;
+    }
+
+    .btn-grid-2 { grid-template-columns: 1fr; gap: 8px; }
+    .scenario-btn { padding: 10px 12px; }
+    .scenario-btn strong { font-size: 13px; }
+    .scenario-btn span { font-size: 11.5px; }
+
+    .node-grid { grid-template-columns: 1fr; gap: 10px; }
+    .node-faults { gap: 6px; }
+    .node-faults .btn-sm { min-height: 36px; justify-content: center; font-size: 11.5px; }
+
+    .fsm-grid { gap: 6px; }
+    .fsm-box { padding: 6px 7px; }
+    .fsm-box .val { font-size: 12px; }
+    .serial-log { height: 240px; font-size: 10.5px; }
+    .tab-btn { padding: 11px 6px; font-size: 11.5px; }
+    .code-box { max-height: 250px; font-size: 10.5px; }
+
+    /* Zwevend sein-menu wordt op mobiel een overzichtelijke bottom-sheet */
+    .node-popover {
+      position: fixed;
+      left: 10px !important;
+      right: 10px !important;
+      top: auto !important;
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      width: auto;
+      z-index: 110;
+      padding: 12px 13px;
+      border-radius: 16px;
+      box-shadow: 0 -6px 36px rgba(0,0,0,0.75);
+    }
+    .node-popover-grid { gap: 7px; }
+    .node-popover-grid .btn-sm {
+      min-height: 40px;
+      justify-content: center;
+      font-size: 12px;
+    }
+
+    .toast {
+      left: 10px;
+      right: 10px;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      max-width: none;
+      font-size: 12px;
+      text-align: center;
+    }
+  }
 </style>
 </head>
-<body>
+<body data-mob-tab="trains">
 
 <header>
   <div class="brand">
@@ -899,10 +1145,10 @@
     </div>
 
     <button class="btn btn-primary" id="btnReset" onclick="masterReset()" title="Baanmeester vrijgave na visuele controle van de blinde bocht">
-      🔓 Baanmeester Vrijgave
+      🔓 <span class="desk-only">Baanmeester </span>Vrijgave
     </button>
     <button class="btn" id="btnPause" onclick="togglePause()">⏸ Pauze</button>
-    <button class="btn" id="btnZoom" onclick="toggleMapZoom()">🔍 Zoom Blinde Bocht</button>
+    <button class="btn" id="btnZoom" onclick="toggleMapZoom()">🔍 Zoom<span class="desk-only"> Blinde Bocht</span></button>
   </div>
 </header>
 
@@ -917,11 +1163,11 @@
   <div class="stage-card">
     <div class="stage-topbar">
       <div class="stage-legend">
-        <span class="legend-item"><span class="legend-dot" style="background:var(--green)"></span> Groen = Vrij</span>
-        <span class="legend-item"><span class="legend-dot" style="background:var(--yellow)"></span> Geel = Remmen</span>
-        <span class="legend-item"><span class="legend-dot" style="background:var(--red)"></span> Rood = STOP</span>
-        <span class="legend-item"><span class="legend-dot" style="background:var(--yellow);box-shadow:0 0 6px var(--yellow)"></span> Geel Knipper = Herstel (op zicht)</span>
-        <span class="legend-item"><span class="legend-dot" style="background:var(--red);box-shadow:0 0 6px var(--red)"></span> Rood Knipper = Batterij/Wi-Fi uit (op zicht)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--green)"></span> Groen<span class="legend-long"> = Vrij</span></span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--yellow)"></span> Geel<span class="legend-long"> = Remmen</span></span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--red)"></span> Rood<span class="legend-long"> = STOP</span></span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--yellow);box-shadow:0 0 6px var(--yellow)"></span> Geel⚡<span class="legend-long"> = Herstel (op zicht)</span></span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--red);box-shadow:0 0 6px var(--red)"></span> Rood⚡<span class="legend-long"> = Batterij/Wi-Fi uit (op zicht)</span></span>
       </div>
       <div class="sim-speed-ctrl">
         <span>Snelheid:</span>
@@ -932,14 +1178,12 @@
           <option value="4">4.0× (Heel rondje)</option>
           <option value="6" selected>6.0× (Turbo)</option>
         </select>
-        <button class="btn btn-sm" onclick="clearAllTrains()">🧹 Baan leegmaken</button>
+        <button class="btn btn-sm" onclick="clearAllTrains()">🧹 Leeg</button>
+        <button class="btn btn-sm mob-only btn-toggle-warn active" id="btnPinMap" onclick="toggleMobMapPin()" title="Zet de kaart vast bovenin tijdens het scrollen">📌 Vast</button>
       </div>
     </div>
 
     <div class="stage-wrap" id="stageWrap">
-      <!-- Zwevend bedieningsmenu bij klikken op een seinpaal of Sensor 4 -->
-      <div id="nodePopover" class="node-popover"></div>
-
       <svg id="trackSvg" viewBox="0 0 1024 600" xmlns="http://www.w3.org/2000/svg" style="background:#eef4e8;">
         <defs>
           <filter id="glowRed" x="-60%" y="-60%" width="220%" height="220%">
@@ -993,13 +1237,30 @@
     </div>
 
     <div class="block-dist-bar">
-      <span>✋ <b>Sleep S1–S4</b> langs het spoor • <b>Klik op een seinpaal</b> voor batterij/lens/Wi-Fi opties • <span id="blockLengthsHud">Blok 1: 25m • Blok 2: 28m • Blok 3: 23m (Totaal: 76m)</span></span>
-      <div style="display:flex;gap:6px;align-items:center;">
-        <button class="btn btn-sm" onclick="presetCloseSignals()" title="Zet S1–S4 compacter bij elkaar rond de blinde bocht">📐 Compacter zetten</button>
-        <button class="btn btn-sm" onclick="resetSignalPositions()" title="Herstel standaard posities op de baankaart">↺ Standaard</button>
-      </div>
+      <span>📍 <b>Vaste opstelling</b> • <span id="blockLengthsHud">Blok 1: 25m • Blok 2: 28m • Blok 3: 23m (Totaal: 76m)</span></span>
+      <span class="block-hint-tap">👆 Klik op een seinpaal voor batterij/lens/Wi-Fi • Klik op S1–S4 voor spook-puls</span>
     </div>
   </div>
+
+    <!-- MOBIELE NAVIGATIE-TABS (alleen zichtbaar op telefoon/tablet <= 768px) -->
+    <nav class="mob-nav" id="mobileNav" aria-label="Mobiele secties">
+      <button type="button" class="mob-tab-btn active" data-tab="trains" onclick="switchMobTab('trains', this)">
+        <span class="mob-tab-ico">🚂</span>
+        <span id="mobTrainTabLbl">Treinen</span>
+      </button>
+      <button type="button" class="mob-tab-btn" data-tab="scenarios" onclick="switchMobTab('scenarios', this)">
+        <span class="mob-tab-ico">🎬</span>
+        <span>Scenario's</span>
+      </button>
+      <button type="button" class="mob-tab-btn" data-tab="hardware" onclick="switchMobTab('hardware', this)">
+        <span class="mob-tab-ico">⚡</span>
+        <span>Storingen</span>
+      </button>
+      <button type="button" class="mob-tab-btn" data-tab="seinhuis" onclick="switchMobTab('seinhuis', this)">
+        <span class="mob-tab-ico">📊</span>
+        <span>Seinhuis</span>
+      </button>
+    </nav>
 
     <!-- SIDEBAR NEXT TO MAP: TRAINS & SCENARIOS -->
     <div class="panel panel-trains">
@@ -1008,7 +1269,7 @@
         <span style="font-size:11px;color:var(--text-dim)" id="trainCountLabel">0 treinen op baan</span>
       </div>
       <div class="panel-body">
-        <div>
+        <div class="mob-sec-trains">
           <div class="section-label">Nieuwe trein samenstellen</div>
           <div class="train-builder">
             <div class="tb-row">
@@ -1047,14 +1308,14 @@
           </div>
         </div>
 
-        <div>
+        <div class="mob-sec-trains">
           <div class="section-label">Actieve treinen op het baanvak</div>
           <div id="trainsList" style="display:flex;flex-direction:column;gap:8px;">
             <div class="empty-hint">Geen treinen op de baan. Kies een trein hierboven of start een testscenario hieronder.</div>
           </div>
         </div>
 
-        <div>
+        <div class="mob-sec-scenarios">
           <div class="section-label">1-Klik Demo &amp; Misbruik-Scenario's</div>
           <div class="btn-grid-2">
             <button class="scenario-btn normal" onclick="runScenario('normal')">
@@ -1107,7 +1368,7 @@
   <section class="workbench">
 
     <!-- COLUMN 1: ESP32 NODES & CHAOS / FAULT LAB -->
-    <div class="panel">
+    <div class="panel mob-panel-hardware">
       <div class="panel-header">
         <h2>⚡ ESP32 Seinpalen &amp; Misbruik-Lab</h2>
         <button class="btn btn-sm" onclick="healAllHardware()">🔧 Herstel hardware</button>
@@ -1121,7 +1382,7 @@
     </div>
 
     <!-- COLUMN 3: DIAGNOSTICS / PARAMETERS / ESP32 C++ CODE -->
-    <div class="panel panel-right">
+    <div class="panel panel-right mob-panel-seinhuis">
       <div class="tabs">
         <button class="tab-btn active" onclick="switchTab('diag', this)">📊 Seinhuis &amp; Log</button>
         <button class="tab-btn" onclick="switchTab('params', this)">⚙️ Firmware Instellingen</button>
@@ -1171,16 +1432,10 @@
       <div id="tab-params" class="tab-content">
         <div class="param-row" style="border-color:rgba(56,189,248,0.45)">
           <div class="param-head">
-            <span>📍 Posities langs de 350m baan (ook sleepbaar op de kaart!)</span>
-            <button class="btn btn-sm" onclick="resetSignalPositions()">↺ Reset</button>
+            <span>📍 Vaste opstelling langs de 350m baan</span>
+            <code>S1 55m • S2 80m • S3 108m • S4 131m</code>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px;font-size:11px;font-family:var(--mono)">
-            <label>S1: <b id="posLbl0">55</b>m <input id="posRng0" type="range" min="4" max="240" value="55" oninput="setSensorPosFromSlider(0, +this.value)"></label>
-            <label>S2: <b id="posLbl1">80</b>m <input id="posRng1" type="range" min="12" max="250" value="80" oninput="setSensorPosFromSlider(1, +this.value)"></label>
-            <label>S3: <b id="posLbl2">108</b>m <input id="posRng2" type="range" min="20" max="260" value="108" oninput="setSensorPosFromSlider(2, +this.value)"></label>
-            <label>S4: <b id="posLbl3">131</b>m <input id="posRng3" type="range" min="28" max="280" value="131" oninput="setSensorPosFromSlider(3, +this.value)"></label>
-          </div>
-          <div class="param-desc" id="posBlockSummary">Blok 1 = 25m • Blok 2 = 28m • Blok 3 = 23m (min. 8m per blok)</div>
+          <div class="param-desc">Blok 1 = 25m • Blok 2 = 28m • Blok 3 = 23m (Totaal 76m — vaste opstelling vergrendeld op de kaart)</div>
         </div>
 
         <div class="param-row">
@@ -1367,6 +1622,9 @@
   </div>
 </div>
 
+<!-- Backdrop & zwevend sein-storingsmenu (Desktop popover / Mobiel bottom-sheet) -->
+<div id="popoverBackdrop" class="popover-backdrop" onclick="closeNodePopover()"></div>
+<div id="nodePopover" class="node-popover"></div>
 <div id="toast" class="toast"></div>
 
 <script>
@@ -1484,10 +1742,10 @@ function toggleMapZoom() {
   const btn = document.getElementById('btnZoom');
   if (mapZoomed) {
     svg.setAttribute('viewBox', '45 0 605 355');
-    btn.textContent = '🗺️ Hele Baan (350m)';
+    btn.innerHTML = '🗺️ Hele baan<span class="desk-only"> (350m)</span>';
   } else {
     svg.setAttribute('viewBox', '0 0 1024 600');
-    btn.textContent = '🔍 Zoom Blinde Bocht';
+    btn.innerHTML = '🔍 Zoom<span class="desk-only"> Blinde Bocht</span>';
   }
 }
 
@@ -2849,17 +3107,16 @@ function buildSensorsAndSignalsSvg() {
           stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.45"/>
   `).join('');
 
-  // Lichtsensoren dwars over de rode baan (VERSLEEPBAAR langs het spoor + klik = spook-puls!)
+  // Lichtsensoren dwars over de rode baan (vaste opstelling • klik/tik = spook-puls 350ms)
   let sHtml = '';
   for (let k = 0; k < 4; k++) {
     sHtml += `
-      <g id="sensorGrp${k}" class="draggable-svg" onpointerdown="startDrag(event, 'sensor', ${k})"
-         title="Sleep langs de rode baan om S${k+1} te verplaatsen • Korte klik = spook-puls (350ms)">
+      <g id="sensorGrp${k}" class="clickable-svg" onclick="event.stopPropagation(); triggerGhostPulse(${k}, 350)"
+         title="Klik op sensor S${k+1} voor een spook-puls (350ms)">
         <line id="beamHit${k}" x1="0" y1="0" x2="0" y2="0" stroke="transparent" stroke-width="22"/>
         <line id="beam${k}" x1="0" y1="0" x2="0" y2="0" stroke="#10e86b" stroke-width="3.2" stroke-dasharray="3 2"/>
         <circle id="beamDotA${k}" cx="0" cy="0" r="3.4" fill="#fff" stroke="#0f172a" stroke-width="1.2"/>
         <circle id="beamDotB${k}" cx="0" cy="0" r="3.4" fill="#fff" stroke="#0f172a" stroke-width="1.2"/>
-        <!-- Duidelijk versleepbaar S1..S4 handvat -->
         <circle id="sensorHandle${k}" cx="0" cy="0" r="9.5" fill="rgba(15,25,40,0.92)" stroke="#38bdf8" stroke-width="1.8"/>
         <text id="sensorHandleTxt${k}" x="0" y="0" text-anchor="middle" fill="#fff" font-size="8.2" font-weight="800" font-family="ui-monospace,Consolas,monospace" pointer-events="none">S${k+1}</text>
       </g>
@@ -2867,14 +3124,14 @@ function buildSensorsAndSignalsSvg() {
   }
   sLayer.innerHTML = sHtml;
 
-  // 3 Seinpalen + Sensor 4 unit (VERSLEEPBAAR op de kaart + klik = powerbank aan/uit!)
+  // 3 Seinpalen + Sensor 4 unit (vaste posities • klik/tik = storingsmenu openen)
   let mHtml = '';
   for (let k = 0; k < 3; k++) {
     mHtml += `
       <g>
         <line id="mastLink${k}" x1="0" y1="0" x2="0" y2="0" stroke="#0f172a" stroke-width="2" stroke-dasharray="3 2" pointer-events="none"/>
-        <g id="mastGrp${k}" class="draggable-svg" filter="url(#cardShadow)" onpointerdown="startDrag(event, 'mast', ${k})"
-           title="Sleep om sein-kaart te verplaatsen • Korte klik = powerbank Seinpaal ${k+1} aan/uit">
+        <g id="mastGrp${k}" class="clickable-svg" filter="url(#cardShadow)" onclick="event.stopPropagation(); openNodePopover(${k})"
+           title="Klik op Seinpaal ${k+1} voor batterij/lens/Wi-Fi opties">
           <rect id="mastBox${k}" x="-62" y="-28" width="124" height="56" rx="9"
                 fill="rgba(13,22,36,0.94)" stroke="#344d73" stroke-width="2"/>
           <rect x="-54" y="-22" width="20" height="44" rx="10" fill="#070a10" stroke="#64748b" stroke-width="1.3"/>
@@ -2892,8 +3149,8 @@ function buildSensorsAndSignalsSvg() {
   mHtml += `
     <g>
       <line id="mastLink3" x1="0" y1="0" x2="0" y2="0" stroke="#0f172a" stroke-width="2" stroke-dasharray="3 2" pointer-events="none"/>
-      <g id="mastGrp3" class="draggable-svg" filter="url(#cardShadow)" onpointerdown="startDrag(event, 'mast', 3)"
-         title="Sleep om Sensor 4 kaart te verplaatsen • Korte klik = powerbank aan/uit">
+      <g id="mastGrp3" class="clickable-svg" filter="url(#cardShadow)" onclick="event.stopPropagation(); openNodePopover(3)"
+         title="Klik op Sensor 4 voor batterij/lens/Wi-Fi opties">
         <rect id="mastBox3" x="-58" y="-24" width="116" height="48" rx="9"
               fill="rgba(13,22,36,0.94)" stroke="#344d73" stroke-width="2"/>
         <circle id="lampS4" cx="-42" cy="0" r="7" fill="#0d3320" stroke="#64748b" stroke-width="1.3"/>
@@ -2969,116 +3226,36 @@ function updateTrackGeometryOverlays() {
     }
   }
 
-  // 4. Update live bloklengte-HUD en sliders in Instellingen
+  // 4. Update bloklengte-HUD
   const b1 = Math.round(SENSOR_POS_M[1] - SENSOR_POS_M[0]);
   const b2 = Math.round(SENSOR_POS_M[2] - SENSOR_POS_M[1]);
   const b3 = Math.round(SENSOR_POS_M[3] - SENSOR_POS_M[2]);
   const tot = b1 + b2 + b3;
   const hud = document.getElementById('blockLengthsHud');
   if (hud) hud.innerHTML = `Blok 1: <b>${b1}m</b> • Blok 2: <b>${b2}m</b> • Blok 3: <b>${b3}m</b> (Totaal: <b>${tot}m</b>)`;
-  const sum = document.getElementById('posBlockSummary');
-  if (sum) {
-    const warn = (Math.min(b1, b2, b3) < 16) ? ' ⚠️ Kort blok: verlaag evt. MIN_TRANSIT_MS!' : '';
-    sum.textContent = `Blok 1 = ${b1}m • Blok 2 = ${b2}m • Blok 3 = ${b3}m (Totaal ${tot}m)${warn}`;
-  }
-  for (let k = 0; k < 4; k++) {
-    const lbl = document.getElementById(`posLbl${k}`);
-    const rng = document.getElementById(`posRng${k}`);
-    if (lbl) lbl.textContent = Math.round(SENSOR_POS_M[k]);
-    if (rng) rng.value = Math.round(SENSOR_POS_M[k]);
+}
+
+// ============================================================================
+// MOBIELE TAB-NAVIGATIE & KAART-VASTZETTEN
+// ============================================================================
+function switchMobTab(tabKey, btnEl) {
+  document.body.dataset.mobTab = tabKey;
+  document.querySelectorAll('#mobileNav .mob-tab-btn').forEach(b => {
+    b.classList.toggle('active', b === btnEl || b.dataset.tab === tabKey);
+  });
+}
+
+function toggleMobMapPin() {
+  const unpinned = document.body.classList.toggle('mob-map-unpinned');
+  const btn = document.getElementById('btnPinMap');
+  if (btn) {
+    btn.classList.toggle('active', !unpinned);
+    btn.textContent = unpinned ? '📌 Los' : '📌 Vast';
   }
 }
 
 // ============================================================================
-// DRAG-AND-DROP VOOR SENSOREN (LANGS DE RODE BAAN) & SEIN-KAARTEN
-// ============================================================================
-let dragState = null;
-
-function clientToSvg(clientX, clientY) {
-  const svg = document.getElementById('trackSvg');
-  const pt = svg.createSVGPoint();
-  pt.x = clientX; pt.y = clientY;
-  return pt.matrixTransform(svg.getScreenCTM().inverse());
-}
-
-function nearestTrackMeter(x, y, minM, maxM) {
-  let bestM = minM, bestD2 = Infinity;
-  for (let i = 0; i < LOOP_SAMPLES.length; i++) {
-    const m = LOOP_SAMPLES[i].s / GEO.PX_PER_M;
-    if (m < minM || m > maxM) continue;
-    const dx = LOOP_SAMPLES[i].x - x;
-    const dy = LOOP_SAMPLES[i].y - y;
-    const d2 = dx * dx + dy * dy;
-    if (d2 < bestD2) { bestD2 = d2; bestM = m; }
-  }
-  return Math.round(bestM);
-}
-
-function startDrag(e, type, idx) {
-  e.preventDefault();
-  e.stopPropagation();
-  const pt = clientToSvg(e.clientX, e.clientY);
-  dragState = {
-    type, idx,
-    startX: e.clientX, startY: e.clientY,
-    offsetX: type === 'mast' ? (pt.x - mastCoords[idx].x) : 0,
-    offsetY: type === 'mast' ? (pt.y - mastCoords[idx].y) : 0,
-    moved: false,
-  };
-  const el = document.getElementById(type === 'sensor' ? `sensorGrp${idx}` : `mastGrp${idx}`);
-  if (el) el.classList.add('dragging');
-}
-
-window.addEventListener('pointermove', (e) => {
-  if (!dragState) return;
-  const distPx = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
-  if (distPx >= 5) dragState.moved = true;
-  if (!dragState.moved) return;
-
-  const pt = clientToSvg(e.clientX, e.clientY);
-  const k = dragState.idx;
-
-  if (dragState.type === 'sensor') {
-    const minM = (k === 0) ? 4 : (SENSOR_POS_M[k - 1] + 8);
-    const maxM = (k === 3) ? 280 : (SENSOR_POS_M[k + 1] - 8);
-    const prevP = getTrackPoint(SENSOR_POS_M[k]);
-    const newM = nearestTrackMeter(pt.x, pt.y, minM, maxM);
-    if (newM !== SENSOR_POS_M[k]) {
-      SENSOR_POS_M[k] = newM;
-      const newP = getTrackPoint(newM);
-      // Verschuif bijbehorende sein-kaart subtiel mee (blijft netjes binnen het kaartbeeld)
-      mastCoords[k].x = Math.max(66, Math.min(958, mastCoords[k].x + (newP.x - prevP.x)));
-      mastCoords[k].y = Math.max(30, Math.min(570, mastCoords[k].y + (newP.y - prevP.y)));
-      updateTrackGeometryOverlays();
-    }
-  } else if (dragState.type === 'mast') {
-    mastCoords[k].x = Math.max(66, Math.min(958, pt.x - dragState.offsetX));
-    mastCoords[k].y = Math.max(30, Math.min(570, pt.y - dragState.offsetY));
-    updateTrackGeometryOverlays();
-  }
-});
-
-window.addEventListener('pointerup', () => {
-  if (!dragState) return;
-  const { type, idx, moved } = dragState;
-  const el = document.getElementById(type === 'sensor' ? `sensorGrp${idx}` : `mastGrp${idx}`);
-  if (el) el.classList.remove('dragging');
-  dragState = null;
-
-  if (!moved) {
-    // Korte klik zonder slepen:
-    if (type === 'sensor') triggerGhostPulse(idx, 350);
-    else if (type === 'mast') openNodePopover(idx);
-  } else if (type === 'sensor') {
-    const b1 = SENSOR_POS_M[1] - SENSOR_POS_M[0];
-    const b2 = SENSOR_POS_M[2] - SENSOR_POS_M[1];
-    const b3 = SENSOR_POS_M[3] - SENSOR_POS_M[2];
-    logSerial('info', 'OPSTELLING', `Sensor S${idx + 1} verplaatst naar ${SENSOR_POS_M[idx]}m (Blokken: B1=${b1}m, B2=${b2}m, B3=${b3}m).`);
-  }
-});
-
-// ============================================================================
-// ZWEVEND STORINGS-MENU BIJ KLIKKEN OP EEN SEINPAAL OF SENSOR 4 OP DE KAART
+// ZWEVEND STORINGS-MENU (DESKTOP) / BOTTOM-SHEET (MOBIEL) BIJ KLIKKEN OP SEINPAAL
 // ============================================================================
 let openPopoverNodeIdx = null;
 
@@ -3089,6 +3266,7 @@ function openNodePopover(k) {
   }
   openPopoverNodeIdx = k;
   const pop = document.getElementById('nodePopover');
+  const bg  = document.getElementById('popoverBackdrop');
   const wrap = document.getElementById('stageWrap');
   const svg  = document.getElementById('trackSvg');
   if (!pop || !wrap || !svg) return;
@@ -3096,21 +3274,28 @@ function openNodePopover(k) {
   refreshNodePopover();
   pop.classList.add('open');
 
-  // Bereken pixel-positie van de sein-kaart binnen #stageWrap (werkt ook in Zoom-stand!)
+  // Op mobiel (<= 768px): toon als overzichtelijke bottom-sheet met backdrop
+  if (window.innerWidth <= 768) {
+    pop.style.left = '';
+    pop.style.top  = '';
+    if (bg) bg.classList.add('open');
+    return;
+  }
+
+  // Op desktop: bereken viewport-positie naast de geklikte sein-kaart
+  if (bg) bg.classList.remove('open');
   const pt = svg.createSVGPoint();
   pt.x = mastCoords[k].x;
   pt.y = mastCoords[k].y;
   const screenPt = pt.matrixTransform(svg.getScreenCTM());
-  const wrapRect = wrap.getBoundingClientRect();
-  let left = (screenPt.x - wrapRect.left) + 74;
-  let top  = (screenPt.y - wrapRect.top) - 40;
+  let left = screenPt.x + 74;
+  let top  = screenPt.y - 40;
 
-  // Zorg dat de popover nooit buiten de kaart valt
   const popW = pop.offsetWidth || 278;
-  const popH = pop.offsetHeight || 195;
-  if (left + popW > wrapRect.width - 10) left = (screenPt.x - wrapRect.left) - popW - 74;
-  left = Math.max(10, Math.min(wrapRect.width - popW - 10, left));
-  top  = Math.max(10, Math.min(wrapRect.height - popH - 10, top));
+  const popH = pop.offsetHeight || 205;
+  if (left + popW > window.innerWidth - 12) left = screenPt.x - popW - 74;
+  left = Math.max(12, Math.min(window.innerWidth - popW - 12, left));
+  top  = Math.max(12, Math.min(window.innerHeight - popH - 12, top));
   pop.style.left = `${left}px`;
   pop.style.top  = `${top}px`;
 }
@@ -3118,7 +3303,9 @@ function openNodePopover(k) {
 function closeNodePopover() {
   openPopoverNodeIdx = null;
   const pop = document.getElementById('nodePopover');
+  const bg  = document.getElementById('popoverBackdrop');
   if (pop) pop.classList.remove('open');
+  if (bg) bg.classList.remove('open');
 }
 
 function refreshNodePopover() {
@@ -3170,48 +3357,6 @@ document.addEventListener('pointerdown', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeNodePopover();
 });
-
-function setSensorPosFromSlider(k, val) {
-  const minM = (k === 0) ? 4 : (SENSOR_POS_M[k - 1] + 8);
-  const maxM = (k === 3) ? 280 : (SENSOR_POS_M[k + 1] - 8);
-  const clamped = Math.max(minM, Math.min(maxM, val));
-  const prevP = getTrackPoint(SENSOR_POS_M[k]);
-  SENSOR_POS_M[k] = clamped;
-  const newP = getTrackPoint(clamped);
-  mastCoords[k].x = Math.max(66, Math.min(958, mastCoords[k].x + (newP.x - prevP.x)));
-  mastCoords[k].y = Math.max(30, Math.min(570, mastCoords[k].y + (newP.y - prevP.y)));
-  updateTrackGeometryOverlays();
-}
-
-function presetCloseSignals() {
-  // Compacter rond de blinde bocht (~22m per blok!)
-  const closePos = [50, 72, 95, 118];
-  const closeCards = [
-    { x: 356, y: 34 },
-    { x: 128, y: 124 },
-    { x: 128, y: 242 },
-    { x: 332, y: 314 },
-  ];
-  for (let k = 0; k < 4; k++) {
-    SENSOR_POS_M[k] = closePos[k];
-    mastCoords[k].x = closeCards[k].x;
-    mastCoords[k].y = closeCards[k].y;
-  }
-  updateTrackGeometryOverlays();
-  logSerial('info', 'OPSTELLING', 'Seinen compacter geplaatst rond de blinde bocht (B1=22m, B2=23m, B3=23m).');
-  showToast('📐 Seinen compacter bij elkaar gezet (~22m per blok). Je kunt ze ook vrij verslepen!');
-}
-
-function resetSignalPositions() {
-  for (let k = 0; k < 4; k++) {
-    SENSOR_POS_M[k] = DEFAULT_SENSOR_POS_M[k];
-    mastCoords[k].x = DEFAULT_MAST_COORDS[k].x;
-    mastCoords[k].y = DEFAULT_MAST_COORDS[k].y;
-  }
-  updateTrackGeometryOverlays();
-  logSerial('info', 'OPSTELLING', 'Seinposities hersteld naar standaard (B1=25m, B2=28m, B3=23m).');
-  showToast('↺ Standaard seinposities hersteld.');
-}
 
 function renderSvgDynamic() {
   // 1. Blok-kleuren en labels
@@ -3569,6 +3714,8 @@ function liftTrainOffTrack(id) {
 function renderTrainsList() {
   const box = document.getElementById('trainsList');
   document.getElementById('trainCountLabel').textContent = `${trains.length} ${trains.length === 1 ? 'trein' : 'treinen'} op baan`;
+  const mobLbl = document.getElementById('mobTrainTabLbl');
+  if (mobLbl) mobLbl.textContent = trains.length > 0 ? `Treinen (${trains.length})` : 'Treinen';
   if (trains.length === 0) {
     box.innerHTML = `<div class="empty-hint">Geen treinen op de baan. Kies een trein hierboven of start een testscenario hieronder.</div>`;
     return;
