@@ -1,0 +1,4462 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stoomgroep Zuid Breda — Blinde Bocht Seinbeveiliging Simulator (ESP32)</title>
+<style>
+  :root {
+    --bg: #0b111b;
+    --bg-elev: #111a28;
+    --bg-card: #162235;
+    --bg-card-hover: #1c2c44;
+    --border: #253652;
+    --border-bright: #344d73;
+    --text: #e8eef7;
+    --text-dim: #8ea4c2;
+    --text-muted: #5f7594;
+    --red: #ff3344;
+    --red-dim: #4a1520;
+    --yellow: #ffbe0b;
+    --yellow-dim: #4a3910;
+    --green: #10e86b;
+    --green-dim: #0d3d25;
+    --blue: #38bdf8;
+    --blue-dim: #10324a;
+    --orange: #fb923c;
+    --purple: #a78bfa;
+    --mono: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: linear-gradient(180deg, #131f31 0%, #0e1726 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #1d3557, #0f1e33);
+    border: 1px solid var(--border-bright);
+    display: grid;
+    place-items: center;
+    font-size: 21px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+  }
+
+  .brand h1 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: #fff;
+  }
+
+  .brand p {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .header-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* System Status Pill */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    border: 1px solid transparent;
+    text-transform: uppercase;
+  }
+
+  .status-pill .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .status-normal { background: var(--green-dim); color: #86efac; border-color: rgba(16,232,107,0.4); }
+  .status-normal .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+  .status-boot { background: var(--yellow-dim); color: #fde68a; border-color: rgba(255,190,11,0.45); }
+  .status-boot .dot { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); animation: pulse 1.1s infinite; }
+
+  .status-warn { background: #4a280d; color: #fed7aa; border-color: rgba(251,146,60,0.5); }
+  .status-warn .dot { background: var(--orange); box-shadow: 0 0 8px var(--orange); animation: pulse 0.9s infinite; }
+
+  .status-fault { background: var(--red-dim); color: #fca5a5; border-color: rgba(255,51,68,0.65); }
+  .status-fault .dot { background: var(--red); box-shadow: 0 0 10px var(--red); animation: pulse 0.55s infinite; }
+
+  .status-sweep { background: #3b2f0a; color: #fde047; border-color: rgba(255,190,11,0.65); }
+  .status-sweep .dot { background: var(--yellow); box-shadow: 0 0 10px var(--yellow); animation: pulse 0.55s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.85); }
+  }
+
+  /* Buttons */
+  .btn {
+    border: 1px solid var(--border-bright);
+    background: var(--bg-card);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg-card-hover); border-color: #4b6b9b; }
+  .btn:active { transform: translateY(1px); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #0e6f3d, #0a522d);
+    border-color: rgba(16,232,107,0.5);
+    color: #d1fae5;
+  }
+  .btn-primary:hover { background: linear-gradient(135deg, #11874a, #0e6638); }
+
+  .btn-danger {
+    background: linear-gradient(135deg, #7f1d1d, #5c1313);
+    border-color: rgba(255,51,68,0.5);
+    color: #fecaca;
+  }
+  .btn-danger:hover { background: linear-gradient(135deg, #991b1b, #701717); }
+
+  .btn-warn {
+    background: linear-gradient(135deg, #78350f, #57250a);
+    border-color: rgba(255,190,11,0.5);
+    color: #fef3c7;
+  }
+  .btn-warn:hover { background: linear-gradient(135deg, #92400e, #6b2e0c); }
+
+  .btn-sm { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+
+  .btn-toggle.active {
+    background: var(--red-dim);
+    border-color: var(--red);
+    color: #fecaca;
+    box-shadow: 0 0 10px rgba(255,51,68,0.25);
+  }
+  .btn-toggle-warn.active {
+    background: var(--yellow-dim);
+    border-color: var(--yellow);
+    color: #fde68a;
+  }
+
+  /* ===== BANNER ===== */
+  .alert-banner {
+    display: none;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid transparent;
+  }
+  .alert-banner.show { display: flex; }
+  .alert-banner.banner-fault {
+    background: linear-gradient(90deg, rgba(127,29,29,0.92), rgba(74,21,32,0.85));
+    border-color: rgba(255,51,68,0.5);
+    color: #fee2e2;
+  }
+  .alert-banner.banner-sweep {
+    background: linear-gradient(90deg, rgba(113,63,18,0.92), rgba(66,32,6,0.88));
+    border-color: rgba(255,190,11,0.65);
+    color: #fef08a;
+  }
+  .alert-banner.banner-boot {
+    background: linear-gradient(90deg, rgba(92,65,10,0.9), rgba(58,42,8,0.85));
+    border-color: rgba(255,190,11,0.5);
+    color: #fef3c7;
+  }
+
+  /* ===== MAIN LAYOUT ===== */
+  main {
+    max-width: 1580px;
+    margin: 0 auto;
+    padding: 14px 16px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* ===== TRACK STAGE ===== */
+  .stage-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.35);
+  }
+
+  .stage-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px;
+    background: rgba(11,17,27,0.65);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .stage-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    color: var(--text-dim);
+  }
+
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  .stage-wrap {
+    position: relative;
+    background:
+      radial-gradient(circle at 22% 50%, rgba(28,55,40,0.22), transparent 45%),
+      linear-gradient(rgba(37,54,82,0.16) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(37,54,82,0.16) 1px, transparent 1px),
+      #0c1420;
+    background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100%;
+  }
+
+  #trackSvg {
+    width: 100%;
+    height: auto;
+    max-height: calc(100vh - 185px);
+    display: block;
+    user-select: none;
+  }
+
+  .sim-speed-ctrl {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-dim);
+  }
+  .sim-speed-ctrl select {
+    background: var(--bg-card);
+    color: var(--text);
+    border: 1px solid var(--border-bright);
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 12px;
+  }
+
+  /* Collision Overlay */
+  .collision-toast {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(153, 27, 27, 0.96);
+    border: 2px solid #ff4d5a;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+    display: none;
+    align-items: center;
+    gap: 12px;
+    z-index: 20;
+    max-width: 92%;
+  }
+  .collision-toast.show { display: flex; }
+
+  /* ===== TOP HERO ROW: MAP + TRAINS SIDE-BY-SIDE ===== */
+  .hero-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) 415px;
+    gap: 14px;
+    align-items: start;
+  }
+  .hero-row .panel-trains {
+    max-height: calc(100vh - 130px);
+    min-height: 480px;
+  }
+  .hero-row .panel-trains .panel-body {
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  /* ===== LOWER 2-COLUMN WORKBENCH (HARDWARE + SEINHUIS/CODE) ===== */
+  .workbench {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+
+  @media (max-width: 1120px) {
+    .hero-row { grid-template-columns: 1fr; }
+    .hero-row .panel-trains { max-height: none; min-height: 0; }
+    .workbench { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panel-header {
+    padding: 11px 14px;
+    background: rgba(11,17,27,0.55);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .panel-header h2 {
+    font-size: 13.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .panel-body {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  /* Spawn & Scenario buttons */
+  .btn-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .btn-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .scenario-btn {
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .scenario-btn:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--blue);
+  }
+  .scenario-btn strong { font-size: 12px; color: #fff; }
+  .scenario-btn span { font-size: 11px; color: var(--text-dim); line-height: 1.3; }
+  .scenario-btn.abuse { border-left: 3px solid var(--orange); }
+  .scenario-btn.normal { border-left: 3px solid var(--green); }
+
+  /* Active Trains List */
+  .train-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .train-card.crashed {
+    border-color: var(--red);
+    background: rgba(127,29,29,0.28);
+  }
+  .train-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .train-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .train-meta {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text-dim);
+  }
+  .train-slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .train-slider-row input[type="range"] { flex: 1; accent-color: var(--blue); }
+  .train-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  /* Hardware Node Cards */
+  .node-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  @media (max-width: 560px) {
+    .node-grid { grid-template-columns: 1fr; }
+  }
+
+  .node-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    transition: border-color 0.2s;
+  }
+  .node-card.offline {
+    border-color: var(--red);
+    background: rgba(74,21,32,0.35);
+  }
+  .node-card.sensor-hit {
+    border-color: var(--yellow);
+    box-shadow: inset 0 0 0 1px rgba(255,190,11,0.35);
+  }
+  .node-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .node-title { font-size: 12.5px; font-weight: 700; }
+  .node-badge {
+    font-size: 10px;
+    font-family: var(--mono);
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 99px;
+  }
+  .badge-on { background: var(--green-dim); color: #86efac; }
+  .badge-off { background: var(--red-dim); color: #fca5a5; }
+  .badge-warn { background: var(--yellow-dim); color: #fde68a; }
+
+  .node-telemetry {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text-dim);
+    background: rgba(10,16,25,0.5);
+    padding: 6px 7px;
+    border-radius: 6px;
+  }
+  .node-telemetry span b { color: var(--text); font-weight: 600; }
+
+  .tail-bar-wrap {
+    height: 5px;
+    background: #0a1019;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .tail-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--yellow), var(--green));
+    transition: width 0.05s linear;
+  }
+
+  .node-faults {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+
+  /* Right Panel Tabs */
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: rgba(11,17,27,0.55);
+  }
+  .tab-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    padding: 10px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    color: var(--blue);
+    border-bottom-color: var(--blue);
+    background: rgba(56,189,248,0.06);
+  }
+  .tab-content { display: none; padding: 12px 14px; flex-direction: column; gap: 10px; }
+  .tab-content.active { display: flex; }
+
+  /* State Machine Readout */
+  .fsm-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .fsm-box {
+    background: #0c1420;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-family: var(--mono);
+  }
+  .fsm-box .lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+  .fsm-box .val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+  /* Serial Monitor Log */
+  .serial-log {
+    background: #070b12;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    height: 310px;
+    overflow-y: auto;
+    padding: 8px 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .log-line { display: flex; gap: 8px; padding: 1px 0; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  .log-ts { color: var(--text-muted); flex-shrink: 0; }
+  .log-info { color: #cbd5e1; }
+  .log-ok { color: #6ee7b7; }
+  .log-warn { color: #fcd34d; }
+  .log-err { color: #fca5a5; font-weight: 600; }
+  .log-esp { color: #7dd3fc; }
+
+  /* Parameter Sliders */
+  .param-row {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .param-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .param-head code {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--blue);
+  }
+  .param-desc { font-size: 11px; color: var(--text-dim); }
+  .param-row input[type="range"] { width: 100%; accent-color: var(--blue); }
+
+  .toggle-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .toggle-row input { margin-top: 3px; accent-color: var(--green); }
+  .toggle-row small { display: block; color: var(--text-dim); font-size: 11px; }
+
+  /* ESP32 Code View */
+  .code-box {
+    background: #070b12;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #dbeafe;
+    max-height: 290px;
+    overflow: auto;
+    white-space: pre;
+    line-height: 1.45;
+  }
+
+  .hw-tips {
+    background: rgba(16,50,74,0.35);
+    border: 1px solid rgba(56,189,248,0.3);
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 11.5px;
+    color: #dbeafe;
+  }
+  .hw-tips ul { padding-left: 16px; margin-top: 5px; display: flex; flex-direction: column; gap: 4px; }
+  .hw-tips li b { color: #7dd3fc; }
+
+  /* Modal for Breda Track Map */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(4,8,14,0.82);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-bright);
+    border-radius: 14px;
+    max-width: 920px;
+    width: 100%;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+  }
+  .modal-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-body {
+    padding: 14px;
+    position: relative;
+  }
+  .map-container {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #fff;
+  }
+  .map-container img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .map-highlight {
+    position: absolute;
+    left: 19%;
+    top: 3%;
+    width: 28%;
+    height: 46%;
+    border: 3px dashed #ff3344;
+    border-radius: 18px;
+    background: rgba(255,51,68,0.14);
+    box-shadow: 0 0 0 4px rgba(255,51,68,0.18);
+    pointer-events: none;
+  }
+  .map-highlight-label {
+    position: absolute;
+    bottom: -26px;
+    left: 0;
+    background: #b91c1c;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 5px;
+    white-space: nowrap;
+  }
+
+  .empty-hint {
+    text-align: center;
+    padding: 16px 10px;
+    color: var(--text-muted);
+    font-size: 12px;
+    border: 1px dashed var(--border);
+    border-radius: 9px;
+  }
+
+  .clickable-svg { cursor: pointer; }
+  .clickable-svg:hover { filter: brightness(1.18); }
+  .draggable-svg { cursor: grab; }
+  .draggable-svg:hover { filter: brightness(1.18); }
+  .draggable-svg.dragging { cursor: grabbing; }
+  .block-dist-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 14px;
+    background: rgba(11,17,27,0.82);
+    border-top: 1px solid var(--border);
+    font-size: 11.5px;
+    font-family: var(--mono);
+    color: var(--text-dim);
+  }
+  .block-dist-bar b { color: var(--text); }
+
+  /* Floating Signal Click Popover on Map */
+  .node-popover {
+    position: absolute;
+    z-index: 40;
+    width: 278px;
+    background: rgba(13, 22, 36, 0.97);
+    border: 1.5px solid var(--blue);
+    border-radius: 12px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68);
+    padding: 10px 11px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    backdrop-filter: blur(6px);
+  }
+  .node-popover.open { display: flex; animation: fadeIn 0.14s ease; }
+  .node-popover-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }
+  .node-popover-head strong { font-size: 12.5px; color: #fff; }
+  .node-popover-status {
+    font-size: 10.5px;
+    font-family: var(--mono);
+    color: var(--text-dim);
+    background: rgba(7, 11, 18, 0.65);
+    padding: 5px 7px;
+    border-radius: 6px;
+  }
+  .node-popover-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+
+  /* Custom Train Builder Form */
+  .train-builder {
+    background: var(--bg-card);
+    border: 1px solid var(--border-bright);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tb-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+  }
+  .tb-input {
+    flex: 1;
+    background: #0a1019;
+    border: 1px solid var(--border-bright);
+    border-radius: 6px;
+    color: #fff;
+    padding: 5px 8px;
+    font-size: 12px;
+    min-width: 0;
+  }
+  .tb-input:focus { outline: none; border-color: var(--blue); }
+  .color-swatches {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .swatch {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.12s, border-color 0.12s;
+  }
+  .swatch:hover { transform: scale(1.12); }
+  .swatch.selected { border-color: #fff; box-shadow: 0 0 0 2px rgba(56,189,248,0.55); }
+  .color-picker-mini {
+    width: 22px;
+    height: 22px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  /* Toast notification */
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: #16253b;
+    border: 1px solid var(--blue);
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+    z-index: 120;
+    max-width: 420px;
+    display: none;
+  }
+  .toast.show { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-badge">🚂</div>
+    <div>
+      <h1>Stoomgroep Zuid Breda — Blinde Bocht Seinbeveiliging</h1>
+      <p>Interactieve ESP32 (ESP-NOW) Simulator &amp; Fail-Safe Logica Testbank • 3 Seinpalen • 4 Lichtsensoren</p>
+    </div>
+  </div>
+
+  <div class="header-controls">
+    <div id="systemStatusPill" class="status-pill status-boot">
+      <span class="dot"></span>
+      <span id="systemStatusText">OPSTARTEN — WACHT OP VRIJGAVE</span>
+    </div>
+
+    <button class="btn btn-primary" id="btnReset" onclick="masterReset()" title="Baanmeester vrijgave na visuele controle van de blinde bocht">
+      🔓 Baanmeester Vrijgave
+    </button>
+    <button class="btn" id="btnPause" onclick="togglePause()">⏸ Pauze</button>
+    <button class="btn" id="btnZoom" onclick="toggleMapZoom()">🔍 Zoom Blinde Bocht</button>
+  </div>
+</header>
+
+<div id="alertBanner" class="alert-banner banner-sweep show">
+  <span id="alertBannerText">🟡 Opstartstand (GEEL KNIPPER — Rijden op zicht): stuur direct een 1e trein op zicht de bocht door (blok-voor-blok activering), of klik op "Baanmeester Vrijgave" voor direct Groen.</span>
+  <button class="btn btn-sm btn-primary" id="alertBannerBtn" onclick="masterReset()">🔓 Direct Vrijgeven</button>
+</div>
+
+<main>
+  <!-- ===== TOP ROW: BREDA MAP + LIVE TRAIN CONTROLS SIDE-BY-SIDE ===== -->
+  <section class="hero-row">
+  <div class="stage-card">
+    <div class="stage-topbar">
+      <div class="stage-legend">
+        <span class="legend-item"><span class="legend-dot" style="background:var(--green)"></span> Groen = Vrij</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--yellow)"></span> Geel = Remmen</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--red)"></span> Rood = STOP</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--yellow);box-shadow:0 0 6px var(--yellow)"></span> Geel Knipper = Herstel (op zicht)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--red);box-shadow:0 0 6px var(--red)"></span> Rood Knipper = Batterij/Wi-Fi uit (op zicht)</span>
+      </div>
+      <div class="sim-speed-ctrl">
+        <span>Snelheid:</span>
+        <select id="simSpeedSelect" onchange="simSpeed = parseFloat(this.value)">
+          <option value="0.5">0.5× (Slow-mo)</option>
+          <option value="1">1.0× (Realtime)</option>
+          <option value="2">2.0×</option>
+          <option value="4">4.0× (Heel rondje)</option>
+          <option value="6" selected>6.0× (Turbo)</option>
+        </select>
+        <button class="btn btn-sm" onclick="clearAllTrains()">🧹 Baan leegmaken</button>
+      </div>
+    </div>
+
+    <div class="stage-wrap" id="stageWrap">
+      <!-- Zwevend bedieningsmenu bij klikken op een seinpaal of Sensor 4 -->
+      <div id="nodePopover" class="node-popover"></div>
+
+      <svg id="trackSvg" viewBox="0 0 1024 600" xmlns="http://www.w3.org/2000/svg" style="background:#eef4e8;">
+        <defs>
+          <filter id="glowRed" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="4" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="glowYellow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.5" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="glowGreen" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.5" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="130%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.45"/>
+          </filter>
+        </defs>
+
+        <!-- Echte baankaart Stoomgroep Zuid Breda (1024 x 600) -->
+        <image href="baankaart_breda.jpg" x="0" y="0" width="1024" height="600" preserveAspectRatio="none"/>
+        <!-- Subtiele donkere sluier zodat de gloeiende seinen en treinen extra scherp afsteken -->
+        <rect x="0" y="0" width="1024" height="600" fill="rgba(10,17,28,0.12)" pointer-events="none"/>
+
+        <!-- Rijrichting pijltjes langs de rode baan -->
+        <g id="environmentLayer" pointer-events="none">
+          <g fill="#0f172a" font-size="10" font-weight="800" opacity="0.72">
+            <text x="530" y="68" text-anchor="middle">◀ RIJRICHTING</text>
+            <text x="760" y="310" text-anchor="middle" transform="rotate(-84 760 310)">◀ 350m RONDJE ▶</text>
+          </g>
+        </g>
+
+        <!-- Dynamic Track & Block Occupancy Glow Layer (exact over de rode baan!) -->
+        <g id="trackBaseLayer"></g>
+        <g id="blockGlowLayer"></g>
+        <g id="trackRailsLayer"></g>
+
+        <!-- Wireless ESP-NOW links visualization -->
+        <g id="wifiLinksLayer"></g>
+
+        <!-- Optical Sensors (S1..S4) -->
+        <g id="sensorsLayer"></g>
+
+        <!-- Signal Masts (Sein 1, 2, 3) & Node 4 -->
+        <g id="signalsLayer"></g>
+
+        <!-- Trains & Steam Puffs Layer -->
+        <g id="trainsLayer"></g>
+        <g id="effectsLayer"></g>
+      </svg>
+    </div>
+
+    <div class="block-dist-bar">
+      <span>✋ <b>Sleep S1–S4</b> langs het spoor • <b>Klik op een seinpaal</b> voor batterij/lens/Wi-Fi opties • <span id="blockLengthsHud">Blok 1: 25m • Blok 2: 28m • Blok 3: 23m (Totaal: 76m)</span></span>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="btn btn-sm" onclick="presetCloseSignals()" title="Zet S1–S4 compacter bij elkaar rond de blinde bocht">📐 Compacter zetten</button>
+        <button class="btn btn-sm" onclick="resetSignalPositions()" title="Herstel standaard posities op de baankaart">↺ Standaard</button>
+      </div>
+    </div>
+  </div>
+
+    <!-- SIDEBAR NEXT TO MAP: TRAINS & SCENARIOS -->
+    <div class="panel panel-trains">
+      <div class="panel-header">
+        <h2>🚂 Treinen &amp; Testscenario's</h2>
+        <span style="font-size:11px;color:var(--text-dim)" id="trainCountLabel">0 treinen op baan</span>
+      </div>
+      <div class="panel-body">
+        <div>
+          <div class="section-label">Nieuwe trein samenstellen</div>
+          <div class="train-builder">
+            <div class="tb-row">
+              <input type="text" id="tbName" class="tb-input" placeholder="Naam (bijv. BR 50, Alice...)">
+            </div>
+            <div class="tb-row" style="justify-content:space-between;">
+              <span style="color:var(--text-dim)">Kleur:</span>
+              <div class="color-swatches" id="tbSwatches">
+                <button type="button" class="swatch selected" style="background:#dc2626" data-color="#dc2626" onclick="pickTrainColor('#dc2626', this)" title="Rood"></button>
+                <button type="button" class="swatch" style="background:#2563eb" data-color="#2563eb" onclick="pickTrainColor('#2563eb', this)" title="Blauw"></button>
+                <button type="button" class="swatch" style="background:#16a34a" data-color="#16a34a" onclick="pickTrainColor('#16a34a', this)" title="Groen"></button>
+                <button type="button" class="swatch" style="background:#eab308" data-color="#eab308" onclick="pickTrainColor('#eab308', this)" title="Geel / Goud"></button>
+                <button type="button" class="swatch" style="background:#9333ea" data-color="#9333ea" onclick="pickTrainColor('#9333ea', this)" title="Paars"></button>
+                <button type="button" class="swatch" style="background:#ea580c" data-color="#ea580c" onclick="pickTrainColor('#ea580c', this)" title="Oranje"></button>
+                <button type="button" class="swatch" style="background:#475569" data-color="#475569" onclick="pickTrainColor('#475569', this)" title="Antraciet"></button>
+                <input type="color" id="tbColorInput" class="color-picker-mini" value="#dc2626" oninput="pickTrainColor(this.value, null)" title="Vrije kleur kiezen">
+              </div>
+            </div>
+            <div class="tb-row">
+              <span style="color:var(--text-dim);min-width:62px">Wagens:</span>
+              <input type="range" id="tbWagons" min="0" max="15" step="1" value="3" style="flex:1;accent-color:var(--blue)" oninput="updateBuilderPreview()">
+              <b id="tbWagonsVal" style="font-family:var(--mono);min-width:22px;text-align:right">3</b>
+              <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--text-dim);cursor:pointer;margin-left:4px;">
+                <input type="checkbox" id="tbTender" checked onchange="updateBuilderPreview()" style="accent-color:var(--blue)"> Tender
+              </label>
+            </div>
+            <div class="tb-row">
+              <span style="color:var(--text-dim);min-width:62px">Snelheid:</span>
+              <input type="range" id="tbSpeed" min="3" max="12" step="0.5" value="8.0" style="flex:1;accent-color:var(--blue)" oninput="updateBuilderPreview()">
+              <b id="tbSpeedVal" style="font-family:var(--mono);min-width:56px;text-align:right">8.0 km/u</b>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;">
+              <span id="tbLenPreview" style="font-size:10.5px;font-family:var(--mono);color:var(--text-muted)">Lengte: 11.2m</span>
+              <button class="btn btn-primary" style="flex:1;justify-content:center;" onclick="spawnCustomTrain()">🚂 Plaats trein op baan</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label">Actieve treinen op het baanvak</div>
+          <div id="trainsList" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="empty-hint">Geen treinen op de baan. Kies een trein hierboven of start een testscenario hieronder.</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label">1-Klik Demo &amp; Misbruik-Scenario's</div>
+          <div class="btn-grid-2">
+            <button class="scenario-btn normal" onclick="runScenario('normal')">
+              <strong>1. Normale rit (1 trein)</strong>
+              <span>Zie de 3-aspect seinen: Groen → Rood → Geel → Groen</span>
+            </button>
+            <button class="scenario-btn normal" onclick="runScenario('water_stop')">
+              <strong>2. Water/Kolen stop in bocht</strong>
+              <span>Loc 1 stopt in Blok 3; Loc 2 nadert en remt op Geel/Rood</span>
+            </button>
+            <button class="scenario-btn abuse" onclick="runScenario('spad_two_trains')">
+              <strong>3. Misbruik: Door Rood (SPAD)</strong>
+              <span>2 treinen in Blok 1! Blok-teller houdt Sein 1 veilig ROOD</span>
+            </button>
+            <button class="scenario-btn abuse" onclick="runScenario('powerbank_fail')">
+              <strong>4. Misbruik: Powerbank leeg</strong>
+              <span>Seinpaal 3 valt uit met stilstaande loc in Blok 3</span>
+            </button>
+            <button class="scenario-btn abuse" onclick="runScenario('blind_s2')">
+              <strong>5. Misbruik: Sensor S2 blind</strong>
+              <span>S2 mist trein door vuil/zon → S3 vangt afwijking op!</span>
+            </button>
+            <button class="scenario-btn abuse" onclick="runScenario('reverse_shunt')">
+              <strong>6. Misbruik: Achteruit rijden</strong>
+              <span>Loc stopt in Blok 2 en rijdt achteruit terug over S2</span>
+            </button>
+            <button class="scenario-btn abuse" onclick="runScenario('ghost_s2')">
+              <strong>7. Misbruik: Vogel op S2</strong>
+              <span>Spookmelding op S2 terwijl loc nog in Blok 1 rijdt!</span>
+            </button>
+            <button class="scenario-btn abuse" onclick="runScenario('slow_gaps')">
+              <strong>8. Misbruik: Wagon-gaten</strong>
+              <span>Lange trein stapvoets (2 km/u) test staart-debounce</span>
+            </button>
+            <button class="scenario-btn normal" style="border-left-color:var(--yellow)" onclick="runScenario('auto_sweep_ok')">
+              <strong>9. Zelfherstel: Veegtrein (Geel Knipper)</strong>
+              <span>Spookmelding → Rood Knipper → Geel Knipper → Veegtrein herstelt veilig!</span>
+            </button>
+            <button class="scenario-btn abuse" style="border-left-color:var(--purple)" onclick="runScenario('auto_sweep_blocked')">
+              <strong>10. Test: Verborgen loc bij Geel Knipper</strong>
+              <span>Loc staat verstopt in B3; Veegtrein stopt op zicht en S1 blijft ROOD!</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== LOWER 2-COLUMN WORKBENCH (HARDWARE + DIAGNOSTICS/CODE) ===== -->
+  <section class="workbench">
+
+    <!-- COLUMN 1: ESP32 NODES & CHAOS / FAULT LAB -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2>⚡ ESP32 Seinpalen &amp; Misbruik-Lab</h2>
+        <button class="btn btn-sm" onclick="healAllHardware()">🔧 Herstel hardware</button>
+      </div>
+      <div class="panel-body">
+        <div style="font-size:11.5px;color:var(--text-dim);background:rgba(10,16,25,0.55);padding:7px 10px;border-radius:8px;border:1px solid var(--border)">
+          Simuleer hier echte storingen per verplaatsbare seinpaal: <b>spook-triggers</b> (vogel/stoom/wandelaar), <b>vuile/blinde sensor</b>, <b>Wi-Fi uitval</b> of <b>lege powerbank &amp; herstart</b>.
+        </div>
+        <div id="nodesGrid" class="node-grid"></div>
+      </div>
+    </div>
+
+    <!-- COLUMN 3: DIAGNOSTICS / PARAMETERS / ESP32 C++ CODE -->
+    <div class="panel panel-right">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('diag', this)">📊 Seinhuis &amp; Log</button>
+        <button class="tab-btn" onclick="switchTab('params', this)">⚙️ Firmware Instellingen</button>
+        <button class="tab-btn" onclick="switchTab('code', this)">💻 ESP32 C++ Code</button>
+      </div>
+
+      <!-- TAB 1: DIAGNOSTICS & SERIAL MONITOR -->
+      <div id="tab-diag" class="tab-content active">
+        <div class="fsm-grid">
+          <div class="fsm-box">
+            <div class="lbl">Blok 1 (S1→S2)</div>
+            <div class="val" id="fsmB0">0 (VRIJ)</div>
+          </div>
+          <div class="fsm-box">
+            <div class="lbl">Blok 2 (S2→S3)</div>
+            <div class="val" id="fsmB1">0 (VRIJ)</div>
+          </div>
+          <div class="fsm-box">
+            <div class="lbl">Blok 3 (Water/Kolen)</div>
+            <div class="val" id="fsmB2">0 (VRIJ)</div>
+          </div>
+        </div>
+
+        <div class="fsm-grid">
+          <div class="fsm-box">
+            <div class="lbl">ESP32 Modus</div>
+            <div class="val" style="font-size:11.5px" id="fsmMode">BOOT_INIT</div>
+          </div>
+          <div class="fsm-box">
+            <div class="lbl">Actieve Storing</div>
+            <div class="val" style="font-size:11.5px" id="fsmFault">Wacht op vrijgave</div>
+          </div>
+          <div class="fsm-box">
+            <div class="lbl">ESP-NOW Pakketten</div>
+            <div class="val" style="font-size:12px" id="fsmPkts">0 tx</div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="section-label" style="margin:0">ESP32 Seriële Monitor (115200 baud)</div>
+          <button class="btn btn-sm" onclick="clearLog()">Log wissen</button>
+        </div>
+        <div id="serialLog" class="serial-log"></div>
+      </div>
+
+      <!-- TAB 2: LIVE PARAMETERS -->
+      <div id="tab-params" class="tab-content">
+        <div class="param-row" style="border-color:rgba(56,189,248,0.45)">
+          <div class="param-head">
+            <span>📍 Posities langs de 350m baan (ook sleepbaar op de kaart!)</span>
+            <button class="btn btn-sm" onclick="resetSignalPositions()">↺ Reset</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px;font-size:11px;font-family:var(--mono)">
+            <label>S1: <b id="posLbl0">55</b>m <input id="posRng0" type="range" min="4" max="240" value="55" oninput="setSensorPosFromSlider(0, +this.value)"></label>
+            <label>S2: <b id="posLbl1">80</b>m <input id="posRng1" type="range" min="12" max="250" value="80" oninput="setSensorPosFromSlider(1, +this.value)"></label>
+            <label>S3: <b id="posLbl2">108</b>m <input id="posRng2" type="range" min="20" max="260" value="108" oninput="setSensorPosFromSlider(2, +this.value)"></label>
+            <label>S4: <b id="posLbl3">131</b>m <input id="posRng3" type="range" min="28" max="280" value="131" oninput="setSensorPosFromSlider(3, +this.value)"></label>
+          </div>
+          <div class="param-desc" id="posBlockSummary">Blok 1 = 25m • Blok 2 = 28m • Blok 3 = 23m (min. 8m per blok)</div>
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span>Glitch-filter (korte flits negeren)</span>
+            <code>GLITCH_FILTER_MS = <b id="valGlitch">100</b> ms</code>
+          </div>
+          <input type="range" min="0" max="300" step="10" value="100" oninput="updateParam('glitchFilterMs', +this.value, 'valGlitch')">
+          <div class="param-desc">Filtert blaadjes, insecten en korte lichtflitsen (&lt;100 ms). Een 5" loc blokkeert de straal &gt;400 ms.</div>
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span>Staart-vrijgave wachttijd (wagon-gaten)</span>
+            <code>TAIL_CLEAR_MS = <b id="valTail">2000</b> ms</code>
+          </div>
+          <input type="range" min="200" max="4500" step="100" value="2000" oninput="updateParam('tailClearMs', +this.value, 'valTail')">
+          <div class="param-desc">Vorig blok wordt pas vrijgegeven nadat de straal zó lang onafgebroken vrij is (overbrugt openingen tussen wagons).</div>
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span>Minimale rijtijd door blok (anti-spook)</span>
+            <code>MIN_TRANSIT_MS = <b id="valTransit">4000</b> ms</code>
+          </div>
+          <input type="range" min="0" max="9000" step="500" value="4000" oninput="updateParam('minTransitMs', +this.value, 'valTransit')">
+          <div class="param-desc">Voorkomt dat een vogel of wandelaar bij S2 een trein in Blok 1 vroegtijdig vrijmeldt.</div>
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <span>ESP-NOW Heartbeat Watchdog timeout</span>
+            <code>HEARTBEAT_TIMEOUT_MS = <b id="valHb">2500</b> ms</code>
+          </div>
+          <input type="range" min="1000" max="6000" step="250" value="2500" oninput="updateParam('heartbeatTimeoutMs', +this.value, 'valHb')">
+          <div class="param-desc">Valt een seinpaal of Wi-Fi langer uit dan dit? Dan schakelen alle seinen autonoom naar ROOD.</div>
+        </div>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="chkEarlyYellow" onchange="updateBoolParam('earlyCurveYellow', this.checked)">
+          <div>
+            <b>Extra voorwaarschuwing bocht (Sein 1 ook Geel bij Blok 3)</b>
+            <small>Standaard 3-aspect: Blok 3 bezet → S3 Rood, S2 Geel, S1 Groen. Met deze optie toont S1 alvast Geel zodat machinisten vóór de hele bocht afremmen.</small>
+          </div>
+        </label>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="chkStrictLockout" checked onchange="updateBoolParam('strictAnomalyLockout', this.checked)">
+          <div>
+            <b>Strikte Storingsvergrendeling (Aanbevolen!)</b>
+            <small>Bij elke volgordefout (bijv. S2 of S3 triggert zonder verwachte trein) direct het hele traject op ROOD tot Baanmeester-reset.</small>
+          </div>
+        </label>
+
+        <label class="toggle-row" style="border-color:rgba(255,190,11,0.5)">
+          <input type="checkbox" id="chkFaultYellow" checked onchange="updateBoolParam('faultAsYellowFlash', this.checked)">
+          <div>
+            <b>🟡 Elke storing tonen als GEEL KNIPPER (4 duidelijke seinbeelden)</b>
+            <small>Aan (aanbevolen): geen apart "Rood Knipper" voor machinisten — elke storing (Wi-Fi/powerbank/sensorfout) toont direct <b>GEEL KNIPPER</b> (rijden op zicht, max 4 km/u, net als een defect verkeerslicht). Uit: storing toont eerst Rood Knipper.</small>
+          </div>
+        </label>
+
+        <label class="toggle-row" style="border-color:rgba(255,190,11,0.45)">
+          <input type="checkbox" id="chkAutoRecovery" checked onchange="updateBoolParam('autoSweepRecovery', this.checked)">
+          <div>
+            <b>🔄 Automatisch Zelfherstel via Veegtrein (Geel Knipper)</b>
+            <small>Zodra hardware 4/4 online &amp; sensoren vrij zijn, herstelt de eerstvolgende voorzichtige trein (S1→S2→S3→S4) het systeem automatisch terug naar normaal bedrijf.</small>
+          </div>
+        </label>
+
+        <div class="param-row" style="border-color:rgba(255,51,68,0.45)">
+          <div class="param-head">
+            <span>🔴 Sein 1 Rood-pauze bij storing (bocht leeg laten lopen)</span>
+            <code>FAULT_RED_HOLD_MS = <b id="valRedHold">60000</b> ms</code>
+          </div>
+          <input type="range" min="0" max="180000" step="5000" value="60000" oninput="updateParam('faultRedHoldMs', +this.value, 'valRedHold')">
+          <div class="param-desc">Bij een storing blijft <b>Sein 1</b> eerst zó lang op <b>VAST ROOD</b> (standaard 60s = 1 minuut — genoeg tijd om een trein in de blinde bocht op Geel Knipper eruit te laten rijden, of voor Wi-Fi Auto-Heal). Daarna gaat Sein 1 ook naar Geel Knipper!</div>
+        </div>
+
+        <div class="param-row" style="border-color:rgba(255,190,11,0.35)">
+          <div class="param-head">
+            <span>Stabilisatietijd na storing vóór Veegtrein-herstel</span>
+            <code>RECOVERY_WAIT_MS = <b id="valRecWait">3000</b> ms</code>
+          </div>
+          <input type="range" min="1000" max="20000" step="1000" value="3000" oninput="updateParam('autoRecoveryWaitMs', +this.value, 'valRecWait')">
+          <div class="param-desc">Korte afkoeltijd nadat alle 4 sensoren weer vrij zijn en alle 4 ESP32's online zijn (voorkomt directe hertrigger door een aanhoudende spookstoring).</div>
+        </div>
+
+        <label class="toggle-row" style="border-color:rgba(16,232,107,0.45)">
+          <input type="checkbox" id="chkBlockByBlock" checked onchange="updateBoolParam('sweepBlockByBlock', this.checked)">
+          <div>
+            <b>🟢 Blok-voor-blok vrijgeven tijdens Veegtrein (Aanbevolen!)</b>
+            <small>Zodra de Veegtrein S2 verlaat wordt Blok 1 direct vertrouwd (S1→Geel, bij S3→Groen) terwijl S2/S3 nog op zicht staan. Voorkomt onnodig wachten voor een leeg Blok 1 (en door-rood-rijden). Uit = hele traject pas vrij na S4.</small>
+          </div>
+        </label>
+
+        <div class="param-row" style="border-color:rgba(255,190,11,0.35)">
+          <div class="param-head">
+            <span>Veegtrein-timeout per blok (tegen vastlopen)</span>
+            <code>SWEEP_TIMEOUT_MS = <b id="valSweepTo">60000</b> ms</code>
+          </div>
+          <input type="range" min="15000" max="120000" step="5000" value="60000" oninput="updateParam('sweepTimeoutMs', +this.value, 'valSweepTo')">
+          <div class="param-desc">Bereikt de Veegtrein de volgende sensor niet (bijv. achteruit teruggereden of van baan getild)? Dan breekt hij af zodat S1 niet vast op Rood en S2/S3 niet vast op Geel Knipper blijven!</div>
+        </div>
+
+        <label class="toggle-row" style="border-color:rgba(255,190,11,0.45)">
+          <input type="checkbox" id="chkStaleBlock" checked onchange="updateBoolParam('staleBlockToSight', this.checked)">
+          <div>
+            <b>⏱️ Langdurig vast blok → Geel Knipper (alle blokken, NOOIT direct Groen!)</b>
+            <small>Blijft een blok in normaal bedrijf extreem lang bezet zonder voortgang (bijv. achteruit of van de baan getild)? Dan schakelt alleen dát blok naar Geel Knipper (op zicht). Blok 3 (Water/Kolen) heeft een eigen langere tijd.</small>
+          </div>
+        </label>
+
+        <div class="param-row" style="border-color:rgba(255,190,11,0.35)">
+          <div class="param-head">
+            <span>Max. tijd vastzittend blok B1 &amp; B2 (blinde bocht)</span>
+            <code>STALE_BLOCK_MS = <b id="valStaleBlk">45000</b> ms</code>
+          </div>
+          <input type="range" min="15000" max="180000" step="5000" value="45000" oninput="updateParam('staleBlockMs', +this.value, 'valStaleBlk')">
+          <div class="param-desc">In simulator 45s (echte baan bijv. 120–180s).</div>
+        </div>
+
+        <div class="param-row" style="border-color:rgba(255,190,11,0.35)">
+          <div class="param-head">
+            <span>Max. tijd vastzittend Blok 3 (Water &amp; Kolen)</span>
+            <code>STALE_BLOCK3_MS = <b id="valStaleBlk3">60000</b> ms</code>
+          </div>
+          <input type="range" min="15000" max="600000" step="5000" value="60000" oninput="updateParam('staleBlock3Ms', +this.value, 'valStaleBlk3')">
+          <div class="param-desc">Ruimere tijd voor water/kolen nemen (simulator 60s; echte baan bijv. 300–600s = 5–10 min). Na deze tijd gaat Sein 3 naar Geel Knipper (op zicht) zodat een van de baan getilde loc Blok 3 niet eeuwig blokkeert.</div>
+        </div>
+
+        <label class="toggle-row" style="border-color:rgba(56,189,248,0.4)">
+          <input type="checkbox" id="chkWifiHeal" checked onchange="updateBoolParam('autoWifiHeal', this.checked)">
+          <div>
+            <b>📶 Direct Zelfherstel na korte Wi-Fi dip (Passage-Teller)</b>
+            <small>Als een ESP32 na korte Wi-Fi uitval terugkomt met ongewijzigde <code>bootToken</code> én <code>localPassageCount</code> (nul treinen gemist), herstelt het systeem direct zonder blokken te wissen.</small>
+          </div>
+        </label>
+      </div>
+
+      <!-- TAB 3: ESP32 C++ CODE GENERATOR & HARDWARE GUIDE -->
+      <div id="tab-code" class="tab-content">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span style="font-size:12px;color:var(--text-dim)">Live gesynchroniseerd met jouw ingestelde parameters:</span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm btn-primary" onclick="copyEspCode()">📋 Kopieer C++</button>
+            <button class="btn btn-sm" onclick="downloadEspCode()">💾 Download .ino</button>
+          </div>
+        </div>
+        <pre id="espCodePreview" class="code-box"></pre>
+
+        <div class="hw-tips">
+          <b>🔧 Praktische Hardware-tips voor buitenbaan Breda (5" / 3,5" live steam):</b>
+          <ul>
+            <li><b>ESP-NOW i.p.v. Wi-Fi router:</b> Directe peer-to-peer radio tussen ESP32's (&lt;3 ms vertraging, 100–200 m bereik, geen Wi-Fi wachtwoord/reconnect vertraging en zuiniger op powerbank).</li>
+            <li><b>Sensor-keuze (Zon &amp; Stoom!):</b> Gebruik géén kale LDR (verblindt door zonlicht / schaduw). Gebruik een <b>38 kHz gemoduleerde IR-lichtsluis</b> of <b>gepolariseerde retro-reflectie lasersensor</b> (bijv. E3F-R2NK / VL53L1X ToF) in een donker buisje op ketelhoogte (~15–20 cm boven spoorstaaf).</li>
+            <li><b>Powerbank auto-uitschakeling:</b> Veel USB-powerbanks schakelen zichzelf uit bij &lt;80 mA stroomverbruik. Met ESP32 Wi-Fi actief + felle sein-LEDs zit je meestal rond 140–250 mA (veilig aan), maar test elke powerbank vooraf 1 uur!</li>
+            <li><b>Verplaatsbare stekker &amp; Vrijgave:</b> Voorzie Seinpaal 1 van een fysieke <b>Baanmeester Reset-sleutelschakelaar</b> (of drukknop) op <code>GPIO 13</code> zodat de baan na opbouwen of storing pas na visuele controle vrijgegeven wordt.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL: BREDA TRACK MAP -->
+<div id="mapModal" class="modal-backdrop" onclick="if(event.target===this) closeMapModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <strong>🗺️ Baankaart Stoomgroep Zuid — Breda (~350m) • Locatie Blinde Bocht</strong>
+      <button class="btn btn-sm" onclick="closeMapModal()">✕ Sluiten</button>
+    </div>
+    <div class="modal-body">
+      <div class="map-container">
+        <img src="baankaart_breda.jpg" alt="Baankaart Stoomgroep Zuid Breda" onerror="this.parentElement.innerHTML='<div style=\'padding:30px;text-align:center;color:#333\'>Afbeelding <code>baankaart_breda.jpg</code> niet gevonden in dezelfde map als index.html.</div>'">
+        <div class="map-highlight">
+          <div class="map-highlight-label">📍 Beveiligd traject: Blinde bocht + Water/Kolen stop (3 Seinpalen, 4 Sensoren)</div>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--text-dim);margin-top:10px;">
+        De 3 wegneembare seinpalen (met eigen ESP32 + powerbank) plus de 4e uitrijsensor beveiligen de blinde bocht linksboven op de baan, zodat inkomende 3,5" en 5" stoomlocomotieven tijdig gewaarschuwd worden (Geel → Rood) wanneer achter de bocht een trein stilstaat om water of kolen te nemen.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// ============================================================================
+// 1. CONFIGURATION & CLOSED 350m RED TRACK GEOMETRY (baankaart_breda.jpg)
+// ============================================================================
+const TRACK_LENGTH_M = 350; // Volledige gesloten rode baan (3,5" / 5" Hogebaan Breda = ~350 m)
+const DEFAULT_SENSOR_POS_M = [55, 80, 108, 131]; // Jouw gekozen opstelling rond de blinde bocht (25m / 28m / 23m)
+const SENSOR_POS_M   = [55, 80, 108, 131]; // Sleepbaar langs de 350m rode baan!
+let   WATER_STOP_M   = 120; // Water- & Kolenstop midden in Blok 3 (schuift automatisch mee met S3/S4)
+const DEFAULT_MAST_COORDS = [
+  { x: 312, y: 40 },  // Seinpaal 1 (boven S1)
+  { x: 112, y: 175 }, // Seinpaal 2 (links naast S2)
+  { x: 232, y: 318 }, // Seinpaal 3 (onder-links van S3)
+  { x: 478, y: 150 }, // Sensor 4 (boven-rechts van S4)
+];
+const mastCoords = DEFAULT_MAST_COORDS.map(c => ({ ...c }));
+
+function wrapM(m) {
+  return ((m % TRACK_LENGTH_M) + TRACK_LENGTH_M) % TRACK_LENGTH_M;
+}
+function forwardDistM(fromM, toM) {
+  return wrapM(toM - fromM);
+}
+function isInProtectedZone(m) {
+  const wm = wrapM(m);
+  return wm >= SENSOR_POS_M[0] && wm <= SENSOR_POS_M[3];
+}
+
+// 42 exact op de pixels van baankaart_breda.jpg (1024x600) gemeten punten van de RODE BAAN (gesloten lus, tegen de klok in!)
+const RED_LOOP_WAYPOINTS = [
+  [560.2, 77.1], [509.5, 76.0], [455.0, 78.5], [399.7, 81.1], [344.2, 84.0], [305.2, 94.3],
+  [278.2, 117.3], [263.2, 146.7], [260.3, 175.3], [266.8, 203.2], [282.3, 227.1], [306.8, 246.0],
+  [338.1, 255.2], [369.8, 252.1], [402.8, 236.5], [432.4, 220.7], [461.6, 212.3], [491.7, 210.5],
+  [519.8, 220.6], [543.5, 241.1], [558.1, 266.0], [562.5, 295.0], [562.5, 335.0], [562.5, 378.0],
+  [564.1, 414.2], [574.4, 444.1], [590.5, 464.5], [616.4, 481.3], [646.7, 488.1], [679.0, 483.1],
+  [706.0, 468.0], [726.6, 443.1], [735.4, 419.0], [736.5, 390.4], [732.8, 352.2], [727.1, 299.6],
+  [722.1, 250.1], [715.0, 200.1], [695.8, 164.6], [666.1, 138.1], [632.6, 115.9], [595.7, 92.0],
+];
+
+// Bouw een vloeiende gesloten Catmull-Rom spline met exacte booglengte-lookup (420 segmenten)
+const LOOP_SAMPLES = [];
+let LOOP_TOTAL_PX = 0;
+(function buildClosedSpline() {
+  const N = RED_LOOP_WAYPOINTS.length;
+  const subPerSeg = 10;
+  const raw = [];
+  for (let i = 0; i < N; i++) {
+    const p0 = RED_LOOP_WAYPOINTS[(i - 1 + N) % N];
+    const p1 = RED_LOOP_WAYPOINTS[i];
+    const p2 = RED_LOOP_WAYPOINTS[(i + 1) % N];
+    const p3 = RED_LOOP_WAYPOINTS[(i + 2) % N];
+    for (let j = 0; j < subPerSeg; j++) {
+      const t = j / subPerSeg, t2 = t * t, t3 = t2 * t;
+      const x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2*p0[0] - 5*p1[0] + 4*p2[0] - p3[0]) * t2 + (-p0[0] + 3*p1[0] - 3*p2[0] + p3[0]) * t3);
+      const y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2*p0[1] - 5*p1[1] + 4*p2[1] - p3[1]) * t2 + (-p0[1] + 3*p1[1] - 3*p2[1] + p3[1]) * t3);
+      raw.push({ x, y, s: 0 });
+    }
+  }
+  let cum = 0;
+  for (let i = 0; i < raw.length; i++) {
+    raw[i].s = cum;
+    const nxt = raw[(i + 1) % raw.length];
+    cum += Math.hypot(nxt.x - raw[i].x, nxt.y - raw[i].y);
+  }
+  LOOP_TOTAL_PX = cum;
+  for (const pt of raw) LOOP_SAMPLES.push(pt);
+})();
+
+const GEO = {
+  TOTAL_PX: LOOP_TOTAL_PX,
+  PX_PER_M: LOOP_TOTAL_PX / TRACK_LENGTH_M,
+};
+
+function getTrackPoint(meters) {
+  const wm = wrapM(meters);
+  const targetS = wm * GEO.PX_PER_M;
+  const n = LOOP_SAMPLES.length;
+  // Binair zoeken op booglengte s
+  let lo = 0, hi = n - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (LOOP_SAMPLES[mid].s <= targetS) lo = mid;
+    else hi = mid - 1;
+  }
+  const a = LOOP_SAMPLES[lo];
+  const b = LOOP_SAMPLES[(lo + 1) % n];
+  const segLen = (lo === n - 1) ? (LOOP_TOTAL_PX - a.s) : (b.s - a.s);
+  const frac = segLen > 1e-6 ? (targetS - a.s) / segLen : 0;
+  const x = a.x + (b.x - a.x) * frac;
+  const y = a.y + (b.y - a.y) * frac;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const tx = dx / len, ty = dy / len;
+  // Buitennormaal voor een lus tegen de klok in in schermcoördinaten (y omlaag): (ty, -tx) wijst naar BUITEN!
+  return { x, y, angle: Math.atan2(ty, tx), nx: ty, ny: -tx };
+}
+
+function buildTrackPolyline(mStart, mEnd, stepM = 1.5) {
+  const dist = (mEnd === mStart) ? TRACK_LENGTH_M : forwardDistM(mStart, mEnd);
+  const pts = [];
+  for (let d = 0; d <= dist; d += stepM) {
+    const p = getTrackPoint(mStart + d);
+    pts.push(`${p.x.toFixed(1)},${p.y.toFixed(1)}`);
+  }
+  const pEnd = getTrackPoint(mStart + dist);
+  pts.push(`${pEnd.x.toFixed(1)},${pEnd.y.toFixed(1)}`);
+  return pts.join(' ');
+}
+
+let mapZoomed = false;
+function toggleMapZoom() {
+  mapZoomed = !mapZoomed;
+  const svg = document.getElementById('trackSvg');
+  const btn = document.getElementById('btnZoom');
+  if (mapZoomed) {
+    svg.setAttribute('viewBox', '45 0 605 355');
+    btn.textContent = '🗺️ Hele Baan (350m)';
+  } else {
+    svg.setAttribute('viewBox', '0 0 1024 600');
+    btn.textContent = '🔍 Zoom Blinde Bocht';
+  }
+}
+
+// ============================================================================
+// 2. FIRMWARE PARAMETERS (Gedeeld tussen Simulator en ESP32 C++ Generator)
+// ============================================================================
+const config = {
+  glitchFilterMs:       100,   // Minimale blokkeertijd tegen insecten/flitsen
+  tailClearMs:          2000,  // Vrije tijd na staart om wagon-openingen te overbruggen
+  minTransitMs:         4000,  // Minimale rijtijd door 1 blok (tegen spook-vrijgave)
+  heartbeatIntervalMs:  500,   // ESP-NOW heartbeat interval
+  heartbeatTimeoutMs:   2500,  // Watchdog: geen heartbeat -> autonoom ROOD
+  stuckSensorWarnMs:    18000, // Sensor langdurig geblokkeerd waarschuwing
+  longOccWarnMs:        25000, // Blok langdurig bezet waarschuwing (NOOIT auto-groen!)
+  earlyCurveYellow:     false, // Optioneel: Sein 1 ook Geel als Blok 3 bezet is
+  strictAnomalyLockout: true,  // Volgordefout -> storing op hele traject
+  faultAsYellowFlash:   true,  // true = Storing toont GEEL KNIPPER (na Sein 1 Rood-pauze); false = ROOD KNIPPER
+  faultRedHoldMs:       60000, // Sein 1 blijft bij storing eerst 60s (1 minuut) op VAST ROOD zodat treinen in de bocht rustig kunnen uitrijden!
+  autoSweepRecovery:    true,  // Automatisch zelfherstel via Geel Knipper + Veegtrein (S1->S2->S3->S4)
+  sweepBlockByBlock:    true,  // true = Blok-voor-blok vrijgeven (S1 vrij na S2, S2 vrij na S3); false = pas vrij na S4
+  autoRecoveryWaitMs:   3000,  // Korte stabilisatietijd nadat 4/4 hardware online & sensoren vrij zijn
+  sweepTimeoutMs:       60000, // Max tijd per blok tijdens Veegtrein (voorkomt vastgelopen blokken!)
+  staleBlockToSight:    true,  // Langdurig vast blok -> Geel Knipper (op zicht), NOOIT direct Groen!
+  staleBlockMs:         45000, // Tijd voor B1/B2 (blinde bocht) naar Geel Knipper (echte baan: 120-180s)
+  staleBlock3Ms:        60000, // Ruimere tijd voor B3 (Water/Kolen) naar Geel Knipper (echte baan: 300-600s)
+  autoWifiHeal:         true,  // Direct zelfherstel na korte Wi-Fi dip zonder gemiste passages
+};
+
+// ============================================================================
+// 3. SIMULATOR STATE & HARDWARE NODES (4 ESP32 Units)
+// ============================================================================
+let simTimeMs  = 0;
+let simSpeed   = 6.0; // Standaard op Turbo (6.0x)
+let paused     = false;
+let nextTrainId = 1;
+let trains     = [];
+let steamPuffs = [];
+let packetCount = 0;
+let flashPhase = false;
+let activeCollision = null;
+
+function createNode(id, name, role, hasSignal) {
+  return {
+    id, name, role, hasSignal,
+    powered: true,
+    wifiOk: true,
+    bootId: 1,
+    lastBootSimMs: 0,
+    // Hardware fault injection flags
+    sensorBlind: false,
+    sensorStuckManual: false,
+    manualPulseUntilMs: -1,
+    // Physical beam state
+    rawBlocked: false,
+    // Local ESP32 Sensor FSM (draait lokaal op elke ESP32!)
+    glitchStartMs: null,
+    passageActive: false,
+    clearStartMs: null,
+    blockedSinceMs: null,
+    isStuckWarn: false,
+    localPassageCount: 0, // Monotoon oplopende teller per ESP32 (bewijst nul gemiste treinen bij Wi-Fi dip!)
+    // ESP-NOW Heartbeat tracking
+    lastHbSentMs: 0,
+    lastMasterRxMs: 0, // Voor slaves (S2, S3, S4)
+    localCommLost: false,
+    // Displayed aspect on this mast ('RED'|'YELLOW'|'GREEN'|'RED_FLASH'|'OFF')
+    displayedAspect: 'RED',
+  };
+}
+
+const nodes = [
+  createNode(0, 'Seinpaal 1', 'Inrijsein • Master', true),
+  createNode(1, 'Seinpaal 2', 'Bochtsein • Slave',  true),
+  createNode(2, 'Seinpaal 3', 'Stopplaats • Slave', true),
+  createNode(3, 'Sensor 4',   'Uitrij-node • Slave', false),
+];
+
+// ============================================================================
+// 4. FAIL-SAFE COORDINATOR STATE MACHINE (1-op-1 met ESP32 C++ Firmware!)
+// ============================================================================
+const fsm = {
+  // 'BOOT_INIT' | 'NORMAL' | 'WARN' | 'FAULT_COMM' | 'FAULT_LOCKOUT' | 'RECOVERY_READY' | 'RECOVERY_SWEEP'
+  mode: 'BOOT_INIT',
+  faultReason: 'Wacht op Baanmeester Vrijgave',
+  blockCount: [0, 0, 0],            // Assen-/treinteller per blok (NOOIT < 0)
+  blockUnknown: [false, false, false], // Per blok: true = nog niet fysiek geveegd (toont GEEL KNIPPER!)
+  blockEntryTimes: [[], [], []],    // FIFO tijden van binnenkomst (voor MIN_TRANSIT_MS)
+  blockOccupiedSince: [null, null, null],
+  blockLongWarn: [false, false, false],
+  pendingExitBlock: [false, false, false, false], // Per sensor k=1..3: moet blok k-1 verlagen bij staart-vrij
+  lastSeenHbMs: [0, 0, 0, 0],       // Laatste ontvangen heartbeat van node k op Master
+  knownBootId: [1, 1, 1, 1],        // Detecteert onverwachte ESP32 reboot!
+  lastSyncedPassageCount: [0, 0, 0, 0], // Voor 100% bewezen Wi-Fi zelfherstel
+  faultStartedAtMs: null,           // Tijdstip waarop storing begon (voor Sein 1 Rood-pauze FAULT_RED_HOLD_MS)
+  faultHardwareHealthySince: null,  // Moment waarop hardware weer 4/4 online + sensoren vrij is
+  sweepStep: 0,                     // Voor hele-traject modus (0..4)
+  sweepStageTime: 0,                // Tijdstip vorige sweep-sensor (voor MIN_TRANSIT_MS & SWEEP_TIMEOUT_MS)
+  preCommMode: 'NORMAL',            // Modus vóór korte Wi-Fi dip
+  commandedAspect: ['RED', 'RED', 'RED'],
+  spadCount: 0,
+};
+
+// ============================================================================
+// 5. SERIAL MONITOR LOGGING
+// ============================================================================
+const logEntries = [];
+function logSerial(level, tag, msg) {
+  const sec = (simTimeMs / 1000).toFixed(2).padStart(7, ' ');
+  logEntries.push({ ts: `${sec}s`, level, tag, msg });
+  if (logEntries.length > 160) logEntries.shift();
+  const box = document.getElementById('serialLog');
+  if (!box) return;
+  const div = document.createElement('div');
+  div.className = 'log-line';
+  div.innerHTML = `<span class="log-ts">[${sec}s]</span><span class="log-${level}">[${tag}] ${escapeHtml(msg)}</span>`;
+  box.appendChild(div);
+  while (box.children.length > 160) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+
+function clearLog() {
+  logEntries.length = 0;
+  document.getElementById('serialLog').innerHTML = '';
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 4500);
+}
+
+// ============================================================================
+// 6. CORE FAIL-SAFE LOGIC ENGINE
+// ============================================================================
+function triggerFaultLockout(modeType, reason) {
+  const wasFault = (fsm.mode === 'FAULT_COMM' || fsm.mode === 'FAULT_LOCKOUT');
+  if (modeType === 'FAULT_COMM' && fsm.mode !== 'FAULT_COMM') {
+    fsm.preCommMode = (fsm.mode === 'NORMAL' || fsm.mode === 'WARN') ? 'NORMAL' : 'FAULT_LOCKOUT';
+  }
+  fsm.mode = modeType;
+  fsm.faultReason = reason;
+  fsm.faultStartedAtMs = simTimeMs; // Start Sein 1 Rood-pauze voor zelfherstel!
+  fsm.faultHardwareHealthySince = null;
+  fsm.sweepStep = 0;
+  fsm.sweepStageTime = 0;
+  if (!wasFault) {
+    const sigTxt = (modeType === 'FAULT_COMM')
+      ? 'ALLE LAMPEN ROOD KNIPPER (SYSTEEM BUITEN BEDRIJF — BATTERIJ/WIFI UIT!)'
+      : (config.faultAsYellowFlash
+          ? (config.faultRedHoldMs > 0 ? `SEIN 1 VAST ROOD (${(config.faultRedHoldMs/1000).toFixed(0)}s herstel-pauze) / S2-3 GEEL KNIPPER` : 'GEEL KNIPPER (OP ZICHT)')
+          : 'ROOD KNIPPER');
+    logSerial('err', 'STORING', `SYSTEEMSTORING → ${sigTxt}! Reden: ${reason}`);
+  }
+}
+
+// Wordt aangeroepen op de Master wanneer een sensor een TREINKOP detecteert
+function onCoordinatorHeadEvent(k) {
+  // Synchroniseer passage-teller met Master
+  fsm.lastSyncedPassageCount[k] = nodes[k].localPassageCount;
+
+  // Tijdens actieve storing / opstart: registreer uitrijdende treinen zonder bloktellers te vervuilen of de 1-minuut Rood-pauze te resetten!
+  if (fsm.mode === 'FAULT_COMM' || fsm.mode === 'FAULT_LOCKOUT' || fsm.mode === 'BOOT_INIT') {
+    logSerial('info', `S${k + 1}-UITRIJ`, `Sensor S${k + 1} geraakt tijdens ${fsm.mode} (uitrijdende trein — bloktellers blijven veilig vergrendeld).`);
+    return;
+  }
+
+  // === A. HELE-TRAJECT VEEGTREIN (alleen wanneer sweepBlockByBlock == false) ===
+  if (!config.sweepBlockByBlock && fsm.mode === 'RECOVERY_READY') {
+    if (k === 0) {
+      fsm.mode = 'RECOVERY_SWEEP';
+      fsm.sweepStep = 1;
+      fsm.sweepStageTime = simTimeMs;
+      fsm.faultReason = 'Veegtrein actief (Stap 1/4: in Blok 1 — S1 direct VAST ROOD!)';
+      logSerial('warn', 'VEEGTREIN', '🟡→🔴 Veegtrein passeert S1! Sein 1 blijft VAST ROOD tot hele traject S1→S2→S3→S4 klaar is.');
+      return;
+    } else {
+      triggerFaultLockout('FAULT_LOCKOUT', `Sensor S${k + 1} getriggerd tijdens Geel Knipper (verborgen trein of spook) → terug naar ROOD KNIPPER!`);
+      return;
+    }
+  }
+
+  if (!config.sweepBlockByBlock && fsm.mode === 'RECOVERY_SWEEP') {
+    if (k === 0) {
+      fsm.spadCount++;
+      triggerFaultLockout('FAULT_LOCKOUT', '2e trein passeerde S1 (door ROOD!) tijdens Veegtrein → Herstel AFGEBROKEN!');
+      return;
+    }
+    if (k !== fsm.sweepStep) {
+      triggerFaultLockout('FAULT_LOCKOUT', `Veegtrein volgordefout: verwachtte S${fsm.sweepStep + 1}, kreeg S${k + 1} (defecte sensor of verborgen loc!) → Herstel AFGEBROKEN!`);
+      return;
+    }
+    const elapsed = simTimeMs - fsm.sweepStageTime;
+    if (elapsed < config.minTransitMs) {
+      triggerFaultLockout('FAULT_LOCKOUT', `Veegtrein te snel bij S${k + 1} (${(elapsed/1000).toFixed(1)}s < ${(config.minTransitMs/1000).toFixed(1)}s) → Mogelijk spook of verborgen loc! Herstel AFGEBROKEN!`);
+      return;
+    }
+    fsm.sweepStep = k + 1;
+    fsm.sweepStageTime = simTimeMs;
+    if (k < 3) {
+      fsm.faultReason = `Veegtrein actief (Stap ${k + 1}/4: S${k + 1} ✓ — nu in Blok ${k + 1})`;
+      logSerial('warn', 'VEEGTREIN', `S${k + 1} ✓ geverifieerd (${(elapsed/1000).toFixed(1)}s). Blok ${k} bewezen vrij; Sein ${k + 1} op VAST ROOD.`);
+    } else {
+      fsm.faultReason = 'Veegtrein op eindsensor S4 (Stap 4/4: wacht op volledige staart...)';
+      logSerial('warn', 'VEEGTREIN', `S4 ✓ kop bereikt! Wacht op volledige staart (${config.tailClearMs}ms) voor automatische vrijgave...`);
+    }
+    return;
+  }
+
+  // === B. BLOK-VOOR-BLOK & NORMALE BEDRIJFSMODUS ===
+  // Check of een 2e trein (of achteruitrijdende trein) een onbekend blok binnenkomt terwijl daar al een Veegtrein in zit!
+  if (k < 3 && fsm.blockUnknown[k] && fsm.blockCount[k] > 0) {
+    fsm.spadCount++;
+    triggerFaultLockout('FAULT_LOCKOUT', `Onverwachte 2e trigger op S${k + 1} (door ROOD of achteruit gereden) tijdens verkenning Blok ${k + 1} → ROOD KNIPPER!`);
+    return;
+  }
+
+  // 1. Check SPAD (Trein rijdt door ROOD bij sein 1, 2 of 3!)
+  if (k < 3 && (nodes[k].displayedAspect === 'RED' || nodes[k].displayedAspect === 'RED_FLASH')) {
+    fsm.spadCount++;
+    logSerial('err', 'SPAD!', `⚠️ TREIN RIJDT DOOR ROOD BIJ SEIN ${k + 1}! (Teller blijft veilig optellen)`);
+  }
+
+  // 2. Sensor 1 (Inrijden Blok 1)
+  if (k === 0) {
+    fsm.blockCount[0]++;
+    fsm.blockEntryTimes[0].push(simTimeMs);
+    if (fsm.blockOccupiedSince[0] === null) fsm.blockOccupiedSince[0] = simTimeMs;
+    if (fsm.blockUnknown[0]) {
+      logSerial('warn', 'VEEGTREIN-B1', `🟡→🔴 Veegtrein rijdt onbekend Blok 1 in (S1 direct VAST ROOD). Na passeren S2 komt Blok 1 direct vrij!`);
+    } else {
+      logSerial('info', 'S1-KOP', `Trein rijdt Blok 1 binnen → B1 teller = ${fsm.blockCount[0]} (Sein 1 direct ROOD)`);
+    }
+    return;
+  }
+
+  // k = 1 (Sein 2), k = 2 (Sein 3), k = 3 (Eindsensor 4)
+  const prevBlock = k - 1;
+  const nextBlock = k; // 1 of 2 (niet bij k=3)
+
+  // Markeer volgend blok direct als BEZET op de KOP (zero delay!)
+  if (nextBlock < 3) {
+    fsm.blockCount[nextBlock]++;
+    fsm.blockEntryTimes[nextBlock].push(simTimeMs);
+    if (fsm.blockOccupiedSince[nextBlock] === null) fsm.blockOccupiedSince[nextBlock] = simTimeMs;
+  }
+
+  // Controleer of er wel een trein uit het vorige blok verwacht werd!
+  if (fsm.blockCount[prevBlock] === 0) {
+    fsm.pendingExitBlock[k] = false; // NOOIT onder 0 zakken!
+    const reason = `Onverwachte detectie op S${k + 1} terwijl Blok ${prevBlock + 1} leeg was (gemiste sensor, achteruitrijden of spooktrigger)`;
+    logSerial('err', `ANOMALIE-S${k + 1}`, reason);
+    if (config.strictAnomalyLockout) {
+      triggerFaultLockout('FAULT_LOCKOUT', reason);
+    } else {
+      if (fsm.mode === 'NORMAL') {
+        fsm.mode = 'WARN';
+        fsm.faultReason = reason;
+      }
+    }
+    return;
+  }
+
+  // Controleer Minimale Rijtijd (MIN_TRANSIT_MS) tegen spook-vrijgave!
+  const oldestEntry = fsm.blockEntryTimes[prevBlock][0] ?? 0;
+  const elapsedMs = simTimeMs - oldestEntry;
+  if (elapsedMs < config.minTransitMs) {
+    fsm.pendingExitBlock[k] = false; // BLOK NIET VRIJGEVEN!
+    const reason = `S${k + 1} getriggerd na slechts ${(elapsedMs/1000).toFixed(1)}s (< ${(config.minTransitMs/1000).toFixed(1)}s min. rijtijd) → Mogelijke vogel/wandelaar! Blok ${prevBlock + 1} blijft BEZET!`;
+    logSerial('err', 'ANTI-SPOOK', reason);
+    if (config.strictAnomalyLockout) {
+      triggerFaultLockout('FAULT_LOCKOUT', reason);
+    }
+    return;
+  }
+
+  // Normale verwachte overgang: wacht op STAART-VRIJ om vorig blok te verlagen (en evt. vrij te geven uit onbekende status)!
+  fsm.pendingExitBlock[k] = true;
+  if (nextBlock < 3) {
+    logSerial('info', `S${k + 1}-KOP`, `Kop passeert S${k + 1} → Blok ${nextBlock + 1} direct BEZET (teller=${fsm.blockCount[nextBlock]}). Wacht op staart om Blok ${prevBlock + 1} vrij te geven.`);
+  } else {
+    logSerial('info', 'S4-KOP', `Kop passeert eindsensor S4 → Wacht op volledige staart (tail=${config.tailClearMs}ms) voordat Blok 3 vrijkomt.`);
+  }
+}
+
+// Wordt aangeroepen op de Master wanneer de TREINSTAART een sensor volledig heeft verlaten
+function onCoordinatorTailEvent(k) {
+  if (fsm.mode === 'FAULT_COMM' || fsm.mode === 'FAULT_LOCKOUT' || fsm.mode === 'BOOT_INIT') return;
+
+  // Voltooiing Hele-Traject Veegtrein op staart van S4 (alleen wanneer sweepBlockByBlock == false)
+  if (!config.sweepBlockByBlock && fsm.mode === 'RECOVERY_SWEEP') {
+    if (k === 3 && fsm.sweepStep === 4) {
+      const otherSensorBusy = nodes.some((n, idx) => idx < 3 && (n.rawBlocked || n.passageActive));
+      if (otherSensorBusy) {
+        triggerFaultLockout('FAULT_LOCKOUT', 'S4 vrij maar S1/S2/S3 is nog onderbroken (tweede trein in bocht!) → Herstel AFGEBROKEN!');
+        return;
+      }
+      fsm.blockCount = [0, 0, 0];
+      fsm.blockUnknown = [false, false, false];
+      fsm.blockEntryTimes = [[], [], []];
+      fsm.blockOccupiedSince = [null, null, null];
+      fsm.blockLongWarn = [false, false, false];
+      fsm.pendingExitBlock = [false, false, false, false];
+      fsm.sweepStep = 0;
+      fsm.faultHardwareHealthySince = null;
+      fsm.mode = 'NORMAL';
+      fsm.faultReason = '';
+      logSerial('ok', 'ZELFHERSTEL!', '✅ VEEGTREIN VOLTOOID (S1✓ → S2✓ → S3✓ → S4✓)! Alle 3 blokken fysiek vrij & alle 4 sensoren getest → Automatisch terug naar NORMAAL BEDRIJF (GROEN)!');
+      showToast('✅ Veegtrein voltooid (S1→S2→S3→S4)! Systeem automatisch terug naar NORMAAL BEDRIJF (GROEN).');
+    }
+    return;
+  }
+
+  if (k === 0) {
+    logSerial('ok', 'S1-STAART', `Volledige trein heeft S1 verlaten (rijdt nu in Blok 1, teller=${fsm.blockCount[0]}).`);
+    return;
+  }
+
+  const prevBlock = k - 1;
+  if (fsm.pendingExitBlock[k]) {
+    fsm.pendingExitBlock[k] = false;
+    if (fsm.blockCount[prevBlock] > 0) {
+      fsm.blockCount[prevBlock]--;
+      fsm.blockEntryTimes[prevBlock].shift();
+      if (fsm.blockCount[prevBlock] === 0) {
+        fsm.blockOccupiedSince[prevBlock] = null;
+        fsm.blockLongWarn[prevBlock] = false;
+        // BLOK-VOOR-BLOK VRIJGAVE: dit blok is nu fysiek van begin tot eind doorreden -> VERTROUWD!
+        if (fsm.blockUnknown[prevBlock]) {
+          fsm.blockUnknown[prevBlock] = false;
+          const allTrusted = fsm.blockUnknown.every(u => !u);
+          if (allTrusted) {
+            fsm.mode = 'NORMAL';
+            fsm.faultReason = '';
+            logSerial('ok', 'ZELFHERSTEL!', `✅ Blok ${prevBlock + 1} vrijgeveegd! Alle 3 blokken nu weer vertrouwd → 100% NORMAAL BEDRIJF!`);
+            showToast('✅ Alle blokken blok-voor-blok vrijgeveegd! Systeem terug in 100% NORMAAL BEDRIJF.');
+          } else {
+            logSerial('ok', `BLOK-${prevBlock + 1} ✓`, `✅ Blok ${prevBlock + 1} fysiek vrijgeveegd → Sein ${prevBlock + 1} direct vrijgegeven (Geel/Groen) terwijl volgende blokken nog op zicht staan!`);
+            showToast(`✅ Blok ${prevBlock + 1} vrijgeveegd! Sein ${prevBlock + 1} mag nu weer vrijgeven.`);
+          }
+        } else {
+          logSerial('ok', `S${k + 1}-STAART`, `Staart voorbij S${k + 1} → Blok ${prevBlock + 1} VRIJ (teller=0).`);
+        }
+      } else {
+        fsm.blockOccupiedSince[prevBlock] = fsm.blockEntryTimes[prevBlock][0] ?? simTimeMs;
+        logSerial('warn', `S${k + 1}-STAART`, `Staart voorbij S${k + 1}, maar Blok ${prevBlock + 1} blijft ROOD! Nog ${fsm.blockCount[prevBlock]} trein(en) in blok!`);
+      }
+    }
+  } else {
+    logSerial('info', `S${k + 1}-STAART`, `Sensor S${k + 1} weer vrij (geen blokvrijgave door eerdere anomalie).`);
+  }
+}
+
+// Lokale sensor-verwerking (draait op elke ESP32 apart)
+function stepLocalSensors() {
+  for (let k = 0; k < 4; k++) {
+    const n = nodes[k];
+    if (!n.powered) {
+      n.glitchStartMs = null;
+      n.passageActive = false;
+      n.clearStartMs = null;
+      n.blockedSinceMs = null;
+      n.isStuckWarn = false;
+      continue;
+    }
+
+    // 1. Bepaal fysieke lichtstraal status (circulair over de 350m lus!)
+    let physicalHit = false;
+    const sPos = SENSOR_POS_M[k];
+    for (const tr of trains) {
+      for (const seg of getTrainCarIntervals(tr)) {
+        const dFromTail = forwardDistM(seg.tail, sPos);
+        if (dFromTail <= seg.len + 0.14 || dFromTail >= TRACK_LENGTH_M - 0.14) {
+          physicalHit = true;
+          break;
+        }
+      }
+      if (physicalHit) break;
+    }
+
+    if (n.sensorBlind) {
+      n.rawBlocked = false;
+    } else if (n.sensorStuckManual || simTimeMs <= n.manualPulseUntilMs) {
+      n.rawBlocked = true;
+    } else {
+      n.rawBlocked = physicalHit;
+    }
+
+    // 2. Fail-Safe lokale sensor-FSM (Glitch filter + Staart-debounce + Stuck detectie)
+    if (n.rawBlocked) {
+      n.clearStartMs = null;
+      if (n.blockedSinceMs === null) n.blockedSinceMs = simTimeMs;
+
+      // Langdurig geblokkeerd check (trein stil op sensor of vuile lens)
+      if (!n.isStuckWarn && (simTimeMs - n.blockedSinceMs) >= config.stuckSensorWarnMs) {
+        n.isStuckWarn = true;
+        logSerial('warn', `SENSOR-S${k + 1}`, `Sensor S${k + 1} >${config.stuckSensorWarnMs/1000}s onderbroken (stilstaande trein op sensor of lens geblokkeerd) → blijft veilig ROOD.`);
+      }
+
+      if (!n.passageActive) {
+        if (n.glitchStartMs === null) n.glitchStartMs = simTimeMs;
+        if ((simTimeMs - n.glitchStartMs) >= config.glitchFilterMs) {
+          n.passageActive = true;
+          n.glitchStartMs = null;
+          n.localPassageCount++;
+          // Stuur EVT_HEAD over ESP-NOW naar Master (of direct als k==0)
+          sendEventToMaster(k, 'HEAD');
+        }
+      }
+    } else {
+      // Straal is momenteel vrij
+      if (n.glitchStartMs !== null && !n.passageActive) {
+        const dur = Math.round(simTimeMs - n.glitchStartMs);
+        if (dur >= 10) {
+          logSerial('esp', `GLITCH-S${k + 1}`, `Korte onderbreking (${dur}ms < ${config.glitchFilterMs}ms) genegeerd (insect/flits).`);
+        }
+        n.glitchStartMs = null;
+      }
+      n.blockedSinceMs = null;
+      n.isStuckWarn = false;
+
+      if (n.passageActive) {
+        if (n.clearStartMs === null) n.clearStartMs = simTimeMs;
+        if ((simTimeMs - n.clearStartMs) >= config.tailClearMs) {
+          n.passageActive = false;
+          n.clearStartMs = null;
+          sendEventToMaster(k, 'TAIL');
+        }
+      }
+    }
+  }
+}
+
+function sendEventToMaster(k, evtType) {
+  const master = nodes[0];
+  const sender = nodes[k];
+  if (k === 0) {
+    if (evtType === 'HEAD') onCoordinatorHeadEvent(0);
+    else onCoordinatorTailEvent(0);
+    return;
+  }
+  if (sender.powered && sender.wifiOk && master.powered && master.wifiOk) {
+    packetCount++;
+    if (evtType === 'HEAD') onCoordinatorHeadEvent(k);
+    else onCoordinatorTailEvent(k);
+  } else {
+    logSerial('warn', 'ESP-NOW', `Pakket ${evtType} van S${k + 1} verloren (Wi-Fi/voeding onderbroken)!`);
+  }
+}
+
+// ============================================================================
+// ESP-NOW HEARTBEATS, WATCHDOG & ASPECT COMPUTATION (FAIL-SAFE)
+// ============================================================================
+function stepFailSafeNetworkAndAspects() {
+  const master = nodes[0];
+
+  // 1. Slaves sturen periodiek heartbeat naar Master; Master broadcast naar Slaves
+  for (let k = 0; k < 4; k++) {
+    const n = nodes[k];
+    if (!n.powered) continue;
+
+    if ((simTimeMs - n.lastHbSentMs) >= config.heartbeatIntervalMs) {
+      n.lastHbSentMs = simTimeMs;
+      if (k === 0) {
+        // Master broadcast naar alle bereikbare slaves
+        if (master.wifiOk) {
+          packetCount++;
+          for (let j = 1; j < 4; j++) {
+            if (nodes[j].powered && nodes[j].wifiOk) {
+              nodes[j].lastMasterRxMs = simTimeMs;
+              nodes[j].localCommLost = false;
+            }
+          }
+        }
+        fsm.lastSeenHbMs[0] = simTimeMs;
+      } else {
+        // Slave heartbeat naar Master
+        if (n.wifiOk && master.powered && master.wifiOk) {
+          packetCount++;
+          fsm.lastSeenHbMs[k] = simTimeMs;
+          // Reboot detectie!
+          if (n.bootId !== fsm.knownBootId[k]) {
+            fsm.knownBootId[k] = n.bootId;
+            triggerFaultLockout('FAULT_LOCKOUT', `${n.name} is onverwacht herstart (Boot #${n.bootId}) → mogelijke gemiste trein!`);
+          }
+        }
+      }
+    }
+  }
+
+  // 2. Master Watchdog: controleer of ALLE 4 nodes op tijd een heartbeat gaven
+  if (master.powered) {
+    let allNodesOnline = master.wifiOk;
+    for (let k = 1; k < 4; k++) {
+      const age = simTimeMs - fsm.lastSeenHbMs[k];
+      if (age > config.heartbeatTimeoutMs) {
+        allNodesOnline = false;
+        if (fsm.mode !== 'FAULT_COMM' || !fsm.faultReason.includes(nodes[k].name)) {
+          triggerFaultLockout('FAULT_COMM', `Geen ESP-NOW heartbeat van ${nodes[k].name} (>${(config.heartbeatTimeoutMs/1000).toFixed(1)}s)`);
+        }
+      }
+    }
+
+    const allSensorsClear = nodes.every(n => !n.rawBlocked && !n.passageActive);
+
+    // 2B. LAAG 1 ZELFHERSTEL: Korte Wi-Fi dip zonder gemiste passages (100% bewezen via localPassageCount + bootId!)
+    if (fsm.mode === 'FAULT_COMM' && allNodesOnline) {
+      let zeroMissed = true;
+      for (let k = 1; k < 4; k++) {
+        if (nodes[k].bootId !== fsm.knownBootId[k] || nodes[k].localPassageCount !== fsm.lastSyncedPassageCount[k]) {
+          zeroMissed = false;
+        }
+      }
+      if (config.autoWifiHeal && zeroMissed && allSensorsClear && fsm.preCommMode === 'NORMAL') {
+        fsm.mode = 'NORMAL';
+        fsm.faultReason = '';
+        fsm.faultHardwareHealthySince = null;
+        logSerial('ok', 'WIFI-HEAL', '✅ Wi-Fi hersteld met 0 gemiste passages (bootToken & passageCount identiek) → Direct terug naar NORMAAL (blokbezetting behouden!).');
+        showToast('📶 Wi-Fi hersteld zonder gemiste treinen → Automatisch terug naar NORMAAL!');
+      } else if (!zeroMissed) {
+        // Er is tijdens de Wi-Fi dip wél iets gepasseerd of herstart -> omzetten naar FAULT_LOCKOUT (mag via Veegtrein herstellen)
+        for (let k = 1; k < 4; k++) fsm.lastSyncedPassageCount[k] = nodes[k].localPassageCount;
+        fsm.mode = 'FAULT_LOCKOUT';
+        fsm.faultReason = 'Wi-Fi hersteld, maar er was activiteit/reboot tijdens uitval → Veegtrein of Vrijgave vereist';
+        fsm.faultHardwareHealthySince = null;
+      } else if (!config.autoWifiHeal) {
+        fsm.mode = 'FAULT_LOCKOUT';
+        fsm.faultReason = 'Wi-Fi hersteld — wacht op Veegtrein of Baanmeester Vrijgave';
+      }
+    }
+
+    // 2C. LAAG 2 ZELFHERSTEL: Automatische overgang na storing (en na Sein 1 Rood-pauze!) -> Blok-voor-blok Veegtrein!
+    const canAutoActivate = (fsm.mode === 'FAULT_LOCKOUT')
+      || (fsm.mode === 'FAULT_COMM' && allNodesOnline)
+      || (fsm.mode === 'BOOT_INIT' && config.faultAsYellowFlash);
+    if (config.autoSweepRecovery && canAutoActivate) {
+      if (allNodesOnline && allSensorsClear) {
+        if (fsm.faultHardwareHealthySince === null) fsm.faultHardwareHealthySince = simTimeMs;
+        const waitTarget = (fsm.mode === 'BOOT_INIT') ? 500 : config.autoRecoveryWaitMs;
+        const holdDone = (fsm.mode === 'BOOT_INIT')
+          || (fsm.faultStartedAtMs === null)
+          || ((simTimeMs - fsm.faultStartedAtMs) >= config.faultRedHoldMs);
+        if (holdDone && (simTimeMs - fsm.faultHardwareHealthySince) >= waitTarget) {
+          const wasBoot = (fsm.mode === 'BOOT_INIT');
+          fsm.blockCount = [0, 0, 0];
+          fsm.blockEntryTimes = [[], [], []];
+          fsm.blockOccupiedSince = [null, null, null];
+          fsm.blockLongWarn = [false, false, false];
+          fsm.pendingExitBlock = [false, false, false, false];
+          fsm.faultStartedAtMs = null;
+          if (config.sweepBlockByBlock) {
+            fsm.blockUnknown = [true, true, true];
+            fsm.mode = 'NORMAL';
+            fsm.faultReason = 'Blok-voor-blok herstel actief (Geel Knipper per nog niet geveegd blok)';
+            if (!wasBoot) {
+              logSerial('warn', 'ZELFHERSTEL', '🟡 Herstel-pauze voorbij & hardware 4/4 gezond → Sein 1 naar GEEL KNIPPER (Blok-voor-blok Veegtrein gereed)!');
+            }
+          } else {
+            fsm.blockUnknown = [true, true, true];
+            fsm.mode = 'RECOVERY_READY';
+            fsm.sweepStep = 0;
+            fsm.faultReason = 'Geel Knipper (Rijden op zicht max 4 km/u) — Wacht op 1 Veegtrein (S1→S2→S3→S4)';
+          }
+          fsm.faultHardwareHealthySince = null;
+        }
+      } else {
+        fsm.faultHardwareHealthySince = null;
+      }
+    }
+
+    // 2D. VEEGTREIN-TIMEOUT: voorkomt vastlopen als Veegtrein achteruit terug ging of stopte!
+    if (!config.sweepBlockByBlock && fsm.mode === 'RECOVERY_SWEEP' && fsm.sweepStageTime > 0) {
+      if ((simTimeMs - fsm.sweepStageTime) >= config.sweepTimeoutMs) {
+        triggerFaultLockout('FAULT_LOCKOUT', `Veegtrein-timeout bij Stap ${fsm.sweepStep}/4 (>${(config.sweepTimeoutMs/1000).toFixed(0)}s geen volgende sensor — mogelijk achteruit gereden of stilgevallen) → Herstart via Geel Knipper`);
+      }
+    }
+    // In Blok-voor-blok modus: per blok controleren (eigen sensoren S[b] & S[b+1] vrij + voorliggend blok niet bezet),
+    // zodat een lange trein met zijn staart op S1 NOOIT het herstel van Blok 2 of Blok 3 blokkeert!
+    if (config.sweepBlockByBlock && fsm.mode === 'NORMAL' && allNodesOnline) {
+      for (let b = 2; b >= 0; b--) {
+        const blkClear = !nodes[b].rawBlocked && !nodes[b].passageActive
+                      && !nodes[b + 1].rawBlocked && !nodes[b + 1].passageActive;
+        const aheadFree = (b === 2) || (fsm.blockCount[b + 1] === 0);
+        if (blkClear && aheadFree && fsm.blockUnknown[b] && fsm.blockCount[b] > 0 && fsm.blockOccupiedSince[b] !== null) {
+          if ((simTimeMs - fsm.blockOccupiedSince[b]) >= config.sweepTimeoutMs) {
+            fsm.blockCount[b] = 0;
+            fsm.blockEntryTimes[b] = [];
+            fsm.blockOccupiedSince[b] = null;
+            fsm.blockLongWarn[b] = false;
+            logSerial('warn', `TIMEOUT-B${b + 1}`, `⏱️ Veegtrein in onbekend Blok ${b + 1} bereikte volgende sensor niet binnen ${(config.sweepTimeoutMs/1000).toFixed(0)}s → Sein ${b + 1} terug naar GEEL KNIPPER (op zicht)!`);
+            showToast(`🟡 Timeout in Blok ${b + 1} → Sein ${b + 1} terug naar GEEL KNIPPER (rijden op zicht)!`);
+          }
+        }
+      }
+    }
+
+    // 2E. LANGDURIG VASTZITTEND BLOK (B3 → B2 → B1): check per blok alleen de eigen 2 sensoren + vrij voorliggend blok!
+    // Voorkomt deadlock wanneer een lange trein voor Sein 2 wacht terwijl zijn staart nog op S1 ligt!
+    if (config.staleBlockToSight && config.autoSweepRecovery && fsm.mode === 'NORMAL' && allNodesOnline) {
+      for (let b = 2; b >= 0; b--) {
+        const limitMs = (b === 2) ? config.staleBlock3Ms : config.staleBlockMs;
+        const blkClear = !nodes[b].rawBlocked && !nodes[b].passageActive
+                      && !nodes[b + 1].rawBlocked && !nodes[b + 1].passageActive;
+        const aheadFree = (b === 2) || (fsm.blockCount[b + 1] === 0);
+        if (blkClear && aheadFree && !fsm.blockUnknown[b] && fsm.blockCount[b] > 0 && fsm.blockOccupiedSince[b] !== null) {
+          if ((simTimeMs - fsm.blockOccupiedSince[b]) >= limitMs) {
+            if (config.sweepBlockByBlock) {
+              fsm.blockCount[b] = 0;
+              fsm.blockEntryTimes[b] = [];
+              fsm.blockOccupiedSince[b] = null;
+              fsm.blockLongWarn[b] = false;
+              fsm.blockUnknown[b] = true; // Alleen DIT blok naar GEEL KNIPPER (voorgaand sein blijft veilig!)
+              logSerial('warn', 'STALE-BLOK', `⏱️ Blok ${b + 1} al >${(limitMs/1000).toFixed(0)}s vast zonder voortgang → Sein ${b + 1} naar GEEL KNIPPER (op zicht)!`);
+              showToast(`🟡 Blok ${b + 1} langdurig vast → Sein ${b + 1} nu op GEEL KNIPPER (op zicht)!`);
+            } else if (allSensorsClear) {
+              fsm.mode = 'RECOVERY_READY';
+              fsm.sweepStep = 0;
+              fsm.faultHardwareHealthySince = null;
+              fsm.faultReason = `Blok ${b + 1} >${(limitMs/1000).toFixed(0)}s bezet zonder voortgang → GEEL KNIPPER (Rijden op zicht)`;
+              logSerial('warn', 'STALE-BLOK', `⏱️ Blok ${b + 1} al >${(limitMs/1000).toFixed(0)}s bezet zonder voortgang → Over naar GEEL KNIPPER (Veegtrein)!`);
+              showToast(`🟡 Blok ${b + 1} langdurig vast → over naar GEEL KNIPPER (Rijden op zicht)!`);
+            }
+            break;
+          }
+        }
+      }
+    }
+
+    // 3. Langdurig bezet melding (ALLEEN informatief — NOOIT vrijgeven!)
+    for (let b = 0; b < 3; b++) {
+      if (fsm.blockCount[b] > 0 && fsm.blockOccupiedSince[b] !== null) {
+        if (!fsm.blockLongWarn[b] && (simTimeMs - fsm.blockOccupiedSince[b]) >= config.longOccWarnMs) {
+          fsm.blockLongWarn[b] = true;
+          logSerial('warn', `BLOK-${b + 1}`, `Blok ${b + 1} al >${config.longOccWarnMs/1000}s bezet (water/kolen of gestrande loc). Sein blijft op ROOD!`);
+        }
+      }
+    }
+
+    // 4. Bereken gewenste seinbeelden op de Master (Unified per-block Fail-Safe + Geel Knipper!)
+    const isFault = (fsm.mode === 'FAULT_COMM' || fsm.mode === 'FAULT_LOCKOUT');
+    const isBoot  = (fsm.mode === 'BOOT_INIT');
+
+    if (isBoot) {
+      const bootSig = config.faultAsYellowFlash ? 'YELLOW_FLASH' : 'RED';
+      fsm.commandedAspect = [bootSig, bootSig, bootSig];
+    } else if (fsm.mode === 'FAULT_COMM') {
+      // Batterij/powerbank leeg of Wi-Fi/sensor offline -> ALLE overige lampen direct op ROOD KNIPPER (systeem werkt niet!)
+      fsm.commandedAspect = ['RED_FLASH', 'RED_FLASH', 'RED_FLASH'];
+    } else if (fsm.mode === 'FAULT_LOCKOUT') {
+      if (config.faultAsYellowFlash) {
+        // Logische fout (alle 4 nodes online): Sein 1 eerst FAULT_RED_HOLD_MS op VAST ROOD, S2 & S3 op GEEL KNIPPER!
+        const inRedHold = (config.faultRedHoldMs > 0) && (fsm.faultStartedAtMs !== null)
+          && ((simTimeMs - fsm.faultStartedAtMs) < config.faultRedHoldMs);
+        fsm.commandedAspect = [inRedHold ? 'RED' : 'YELLOW_FLASH', 'YELLOW_FLASH', 'YELLOW_FLASH'];
+      } else {
+        fsm.commandedAspect = ['RED_FLASH', 'RED_FLASH', 'RED_FLASH'];
+      }
+    } else if (fsm.mode === 'RECOVERY_READY') {
+      fsm.commandedAspect = ['YELLOW_FLASH', 'YELLOW_FLASH', 'YELLOW_FLASH'];
+    } else if (fsm.mode === 'RECOVERY_SWEEP') {
+      const s1 = 'RED';
+      const s2 = (fsm.sweepStep >= 2) ? 'RED' : 'YELLOW_FLASH';
+      const s3 = (fsm.sweepStep >= 3) ? 'RED' : 'YELLOW_FLASH';
+      fsm.commandedAspect = [s1, s2, s3];
+    } else {
+      // Standaard 3-aspect + Blok-voor-blok per-blok vertrouwen (blockUnknown[0..2])!
+      const b0Occ = fsm.blockCount[0] > 0 || nodes[0].passageActive;
+      const b1Occ = fsm.blockCount[1] > 0 || nodes[1].passageActive;
+      const b2Occ = fsm.blockCount[2] > 0 || nodes[2].passageActive || nodes[3].passageActive;
+
+      const s3 = b2Occ ? 'RED' : (fsm.blockUnknown[2] ? 'YELLOW_FLASH' : 'GREEN');
+      const s2 = b1Occ ? 'RED' : (fsm.blockUnknown[1] ? 'YELLOW_FLASH' : ((s3 === 'RED' || s3 === 'YELLOW_FLASH') ? 'YELLOW' : 'GREEN'));
+      let   s1 = b0Occ ? 'RED' : (fsm.blockUnknown[0] ? 'YELLOW_FLASH' : ((s2 === 'RED' || s2 === 'YELLOW_FLASH') ? 'YELLOW' : 'GREEN'));
+      if (s1 === 'GREEN' && config.earlyCurveYellow && (s3 === 'RED' || s3 === 'YELLOW_FLASH')) {
+        s1 = 'YELLOW';
+      }
+      fsm.commandedAspect = [s1, s2, s3];
+    }
+  }
+
+  // 5. Pas seinbeelden toe op elke fysieke seinpaal (incl. AUTONOME Slave Watchdog!)
+  for (let i = 0; i < 3; i++) {
+    const n = nodes[i];
+    if (!n.powered) {
+      n.displayedAspect = 'OFF';
+      continue;
+    }
+    if (i === 0) {
+      n.displayedAspect = fsm.commandedAspect[0];
+    } else {
+      const masterAge = simTimeMs - n.lastMasterRxMs;
+      if (masterAge > config.heartbeatTimeoutMs) {
+        if (!n.localCommLost) {
+          n.localCommLost = true;
+          logSerial('err', `WATCHDOG-S${i + 1}`, `${n.name} ontvangt geen Master-signaal meer (batterij/Wi-Fi uit!) → AUTONOOM naar ROOD KNIPPER!`);
+        }
+        n.displayedAspect = 'RED_FLASH';
+      } else {
+        n.displayedAspect = fsm.commandedAspect[i];
+      }
+    }
+  }
+}
+
+// ============================================================================
+// 7. BAANMEESTER VRIJGAVE / RESET
+// ============================================================================
+function masterReset() {
+  // Check 1: Is Master zelf aan?
+  if (!nodes[0].powered) {
+    showToast('❌ Vrijgave geweigerd: Seinpaal 1 (Master) heeft geen stroom!');
+    logSerial('err', 'RESET', 'Vrijgave geweigerd: Master (S1) is uitgeschakeld.');
+    return;
+  }
+
+  // Check 2: Zijn alle 4 ESP32-nodes online en bereikbaar?
+  const offlineNodes = [];
+  for (let k = 0; k < 4; k++) {
+    const alive = nodes[k].powered && nodes[k].wifiOk && (k === 0 || nodes[0].wifiOk);
+    if (!alive) offlineNodes.push(nodes[k].name);
+  }
+  if (offlineNodes.length > 0) {
+    showToast(`❌ Vrijgave geweigerd! Nog offline: ${offlineNodes.join(', ')}`);
+    logSerial('err', 'RESET', `Vrijgave geweigerd — offline nodes: ${offlineNodes.join(', ')}`);
+    return;
+  }
+
+  // Check 3: Is er momenteel een sensor onderbroken?
+  const blockedSensors = [];
+  for (let k = 0; k < 4; k++) {
+    if (nodes[k].rawBlocked || nodes[k].passageActive) blockedSensors.push(`S${k + 1}`);
+  }
+  if (blockedSensors.length > 0) {
+    showToast(`❌ Vrijgave geweigerd! Sensor nog onderbroken: ${blockedSensors.join(', ')}`);
+    logSerial('err', 'RESET', `Vrijgave geweigerd — sensor(en) onderbroken: ${blockedSensors.join(', ')}`);
+    return;
+  }
+
+  // Synchroniseer heartbeats, boot-IDs en passage-tellers
+  for (let k = 0; k < 4; k++) {
+    fsm.lastSeenHbMs[k] = simTimeMs;
+    fsm.knownBootId[k] = nodes[k].bootId;
+    fsm.lastSyncedPassageCount[k] = nodes[k].localPassageCount;
+    nodes[k].lastMasterRxMs = simTimeMs;
+    nodes[k].localCommLost = false;
+  }
+
+  fsm.blockCount = [0, 0, 0];
+  fsm.blockUnknown = [false, false, false];
+  fsm.blockEntryTimes = [[], [], []];
+  fsm.blockOccupiedSince = [null, null, null];
+  fsm.blockLongWarn = [false, false, false];
+  fsm.pendingExitBlock = [false, false, false, false];
+  fsm.faultStartedAtMs = null;
+  fsm.faultHardwareHealthySince = null;
+  fsm.sweepStep = 0;
+  fsm.mode = 'NORMAL';
+  fsm.faultReason = '';
+
+  // Educatieve waarschuwing als er fysiek tóch nog een trein tussen de seinen verstopt zit!
+  const hiddenTrains = trains.filter(t => isInProtectedZone(t.headPos) || isInProtectedZone(getTrainTailPos(t)));
+  if (hiddenTrains.length > 0) {
+    logSerial('warn', 'BAANMEESTER', `⚠️ Vrijgave uitgevoerd, maar er staat fysiek nog een trein (${hiddenTrains.map(t=>t.name).join(', ')}) tussen de seinen! In het echt ALTIJD eerst visueel controleren!`);
+    showToast('⚠️ Let op: er staat nog een fysieke trein in de bocht! Punt-sensoren zien tussenliggende treinen niet — controleer in het echt altijd visueel vóór reset!');
+  } else {
+    logSerial('ok', 'BAANMEESTER', '✅ Baanmeester Vrijgave geaccepteerd → Alle 4 nodes online, sensoren vrij → NORMAAL BEDRIJF (GROEN).');
+    showToast('✅ Baanmeester Vrijgave: systeem actief in NORMAAL BEDRIJF.');
+  }
+}
+
+// ============================================================================
+// 8. TRAIN PHYSICS, AUTOPILOT & COLLISION DETECTION (GESLOTEN 350m LUS!)
+// ============================================================================
+const TRAIN_PRESETS = {
+  steam5: {
+    label: '5" Stoomtrein',
+    color: '#dc2626',
+    targetSpeedKmh: 8.5,
+    cars: [
+      { type: 'loco',   len: 2.2, gap: 0.40 },
+      { type: 'tender', len: 1.4, gap: 0.45 },
+      { type: 'wagon',  len: 2.1, gap: 0.45 },
+      { type: 'wagon',  len: 2.1, gap: 0.45 },
+      { type: 'wagon',  len: 2.1, gap: 0 },
+    ],
+  },
+  steam35: {
+    label: '3,5" Stoomloc',
+    color: '#0284c7',
+    targetSpeedKmh: 7.5,
+    cars: [
+      { type: 'loco',   len: 1.9, gap: 0.35 },
+      { type: 'tender', len: 1.5, gap: 0 },
+    ],
+  },
+  fast: {
+    label: '5" Express Loc',
+    color: '#16a34a',
+    targetSpeedKmh: 11.0,
+    cars: [
+      { type: 'loco',   len: 2.1, gap: 0.40 },
+      { type: 'tender', len: 1.4, gap: 0.45 },
+      { type: 'wagon',  len: 2.1, gap: 0 },
+    ],
+  },
+};
+
+function getTrainTotalLength(tr) {
+  return tr.cars.reduce((sum, c) => sum + c.len + c.gap, 0);
+}
+
+function getTrainTailPos(tr) {
+  return wrapM(tr.headPos - getTrainTotalLength(tr));
+}
+
+function getTrainCarIntervals(tr) {
+  const list = [];
+  let cursor = tr.headPos;
+  for (const c of tr.cars) {
+    const head = wrapM(cursor);
+    const tail = wrapM(cursor - c.len);
+    const mid  = wrapM(cursor - c.len / 2);
+    list.push({ type: c.type, head, tail, mid, len: c.len });
+    cursor -= (c.len + c.gap);
+  }
+  return list;
+}
+
+function spawnTrain(presetKey, opts = {}) {
+  const p = TRAIN_PRESETS[presetKey] || TRAIN_PRESETS.steam5;
+  const cars = opts.cars ? opts.cars.map(c => ({ ...c })) : p.cars.map(c => ({ ...c }));
+  const newLen = cars.reduce((sum, c) => sum + c.len + c.gap, 0);
+  let startPos = opts.headPos;
+
+  if (startPos === undefined) {
+    // Plaats 16m vóór de actuele positie van Sein 1, of sluit netjes aan achter de achterste staart in de wachtrij!
+    startPos = wrapM(SENSOR_POS_M[0] - 16);
+    const approachTrains = trains.filter(t => forwardDistM(getTrainTailPos(t), SENSOR_POS_M[0]) <= 155);
+    if (approachTrains.length > 0) {
+      let maxDistToS1 = 0;
+      let rearTail = startPos;
+      for (const t of approachTrains) {
+        const dTail = forwardDistM(getTrainTailPos(t), SENSOR_POS_M[0]);
+        if (dTail > maxDistToS1 && dTail <= 155) {
+          maxDistToS1 = dTail;
+          rearTail = getTrainTailPos(t);
+        }
+      }
+      if (maxDistToS1 > 12.5) {
+        startPos = wrapM(rearTail - 3.6);
+      }
+    }
+  } else {
+    startPos = wrapM(startPos);
+  }
+
+  const id = nextTrainId++;
+  const tr = {
+    id,
+    name: opts.name || `${p.label} #${id}`,
+    color: opts.color || p.color,
+    cars,
+    headPos: startPos,
+    laps: 1,
+    speedKmh: opts.speedKmh ?? p.targetSpeedKmh,
+    desiredSpeedKmh: opts.speedKmh ?? p.targetSpeedKmh,
+    direction: opts.direction ?? 1, // +1 vooruit (tegen de klok in), -1 achteruit
+    obeySignals: opts.obeySignals ?? true,
+    stopAtM: opts.stopAtM ?? null,
+    stoppedReason: '',
+    crashed: false,
+    steamTimer: 0,
+  };
+  trains.push(tr);
+  logSerial('info', 'BAAN', `Trein geplaatst op rode baan: ${tr.name} (${newLen.toFixed(1)}m, ${tr.desiredSpeedKmh.toFixed(1)} km/u).`);
+  renderTrainsList();
+  return tr;
+}
+
+// Eigen trein samenstellen vanuit de sidebar
+let selectedBuilderColor = '#dc2626';
+
+function pickTrainColor(hex, btnEl) {
+  selectedBuilderColor = hex;
+  const inp = document.getElementById('tbColorInput');
+  if (inp) inp.value = hex;
+  document.querySelectorAll('#tbSwatches .swatch').forEach(b => {
+    b.classList.toggle('selected', b === btnEl || (btnEl === null && b.dataset.color === hex.toLowerCase()));
+  });
+}
+
+function buildCustomCars(wagonCount, withTender) {
+  const cars = [{ type: 'loco', len: 2.2, gap: (withTender || wagonCount > 0) ? 0.40 : 0 }];
+  if (withTender) {
+    cars.push({ type: 'tender', len: 1.4, gap: wagonCount > 0 ? 0.45 : 0 });
+  }
+  for (let i = 0; i < wagonCount; i++) {
+    cars.push({ type: 'wagon', len: 2.1, gap: (i < wagonCount - 1) ? 0.45 : 0 });
+  }
+  return cars;
+}
+
+function updateBuilderPreview() {
+  const wagons = parseInt(document.getElementById('tbWagons')?.value ?? '3', 10);
+  const tender = document.getElementById('tbTender')?.checked ?? true;
+  const speed  = parseFloat(document.getElementById('tbSpeed')?.value ?? '8.0');
+  const wVal = document.getElementById('tbWagonsVal');
+  const sVal = document.getElementById('tbSpeedVal');
+  const lVal = document.getElementById('tbLenPreview');
+  if (wVal) wVal.textContent = wagons;
+  if (sVal) sVal.textContent = `${speed.toFixed(1)} km/u`;
+  if (lVal) {
+    const len = buildCustomCars(wagons, tender).reduce((s, c) => s + c.len + c.gap, 0);
+    lVal.textContent = `Lengte: ${len.toFixed(1)}m`;
+  }
+}
+
+function spawnCustomTrain() {
+  const nameInp = document.getElementById('tbName');
+  const rawName = (nameInp?.value || '').trim();
+  const wagons  = parseInt(document.getElementById('tbWagons')?.value ?? '3', 10);
+  const tender  = document.getElementById('tbTender')?.checked ?? true;
+  const speed   = parseFloat(document.getElementById('tbSpeed')?.value ?? '8.0');
+  const cars    = buildCustomCars(wagons, tender);
+  const name    = rawName || `Stoomloc #${nextTrainId}`;
+  spawnTrain('steam5', { name, color: selectedBuilderColor, speedKmh: speed, cars });
+  if (nameInp && rawName) nameInp.value = '';
+}
+
+function stepTrains(dtMs) {
+  const dtSec = dtMs / 1000;
+
+  for (const tr of trains) {
+    let targetKmh = tr.desiredSpeedKmh;
+    tr.stoppedReason = '';
+
+    // Optioneel automatisch stoppen bij Water/Kolen (voor scenario's)
+    if (tr.stopAtM !== null && tr.direction === 1) {
+      const distStop = forwardDistM(tr.headPos, tr.stopAtM);
+      if (distStop <= 0.5 || distStop > TRACK_LENGTH_M - 1.5) {
+        targetKmh = 0;
+        tr.stoppedReason = '💧 Water & Kolen nemen';
+      } else if (distStop < 9) {
+        targetKmh = Math.min(targetKmh, Math.max(1.2, distStop * 0.8));
+      }
+    }
+
+    // Autopilot: reageer op seinpalen (circulaire afstand!)
+    const onOpenLoop = !isInProtectedZone(tr.headPos);
+    if (tr.obeySignals && tr.direction === 1 && targetKmh > 0) {
+      let inSightCaution = onOpenLoop ? false : (tr.inSightCaution || false);
+      for (let i = 0; i < 3; i++) {
+        const sigM = SENSOR_POS_M[i];
+        const dist = forwardDistM(tr.headPos, sigM);
+        if (dist > 0.4 && dist < 16) {
+          const asp = nodes[i].displayedAspect;
+          if (asp === 'RED') {
+            if (dist < 2.8) {
+              targetKmh = 0;
+              tr.stoppedReason = `🛑 Gestopt voor Sein ${i + 1} (ROOD)`;
+            } else {
+              targetKmh = Math.min(targetKmh, Math.max(0.8, (dist - 2.3) * 0.8));
+            }
+          } else if (asp === 'YELLOW_FLASH' || asp === 'RED_FLASH' || asp === 'OFF') {
+            targetKmh = Math.min(targetKmh, 4.2);
+            inSightCaution = true;
+            tr.stoppedReason = (asp === 'OFF')
+              ? `🟡⚡ Sein ${i + 1} uit → Op zicht (max 4 km/u)`
+              : (asp === 'RED_FLASH'
+                  ? `🔴⚡ Systeem uit (Rood Knipper) → Op zicht`
+                  : `🟡⚡ Op zicht (max 4 km/u — Veegtrein)`);
+          } else if (asp === 'YELLOW') {
+            targetKmh = Math.min(targetKmh, 4.6);
+            tr.stoppedReason = `🟡 Remt af (Sein ${i + 1} GEEL)`;
+          }
+        }
+      }
+      tr.inSightCaution = inSightCaution;
+      if (inSightCaution && !onOpenLoop) {
+        targetKmh = Math.min(targetKmh, 4.2);
+        if (!tr.stoppedReason) tr.stoppedReason = `🟡⚡ Rijden op zicht (Veegtrein)`;
+      }
+    }
+
+    // Universele anti-botsing: treinen sluiten OVERAL op de hele 350m baan netjes achter elkaar aan (ook achteruit & bij SPAD)!
+    const myLen = getTrainTotalLength(tr);
+    let minFwdGap = Infinity;
+    let minBackGap = Infinity;
+    for (const other of trains) {
+      if (other === tr) continue;
+      const otherLen = getTrainTotalLength(other);
+      const maxClear = TRACK_LENGTH_M - myLen - otherLen;
+      const fwdGap = forwardDistM(tr.headPos, getTrainTailPos(other));
+      if (fwdGap < maxClear && fwdGap < minFwdGap) {
+        minFwdGap = fwdGap;
+        if (tr.direction === 1 && fwdGap < 12.0) {
+          if (fwdGap < 3.2) {
+            targetKmh = 0;
+            tr.stoppedReason = (onOpenLoop && forwardDistM(tr.headPos, SENSOR_POS_M[0]) < 80)
+              ? `⏳ Wachtrij vóór Sein 1 (achter ${other.name})`
+              : `⏳ Gestopt achter ${other.name}`;
+          } else {
+            targetKmh = Math.min(targetKmh, Math.max(0.7, (fwdGap - 2.7) * 0.85));
+            if (!tr.stoppedReason) tr.stoppedReason = `⏳ Sluit aan achter ${other.name}`;
+          }
+        }
+      }
+      const backGap = forwardDistM(other.headPos, getTrainTailPos(tr));
+      if (backGap < maxClear && backGap < minBackGap) {
+        minBackGap = backGap;
+        if (tr.direction === -1 && backGap < 12.0) {
+          if (backGap < 3.2) {
+            targetKmh = 0;
+            tr.stoppedReason = `⏳ Gestopt voor ${other.name} (achteruit)`;
+          } else {
+            targetKmh = Math.min(targetKmh, Math.max(0.7, (backGap - 2.7) * 0.85));
+          }
+        }
+      }
+    }
+
+    // Realistische acceleratie/remming van live-steam loc
+    const maxAccel = (targetKmh < tr.speedKmh) ? 6.5 : 3.4;
+    const diff = targetKmh - tr.speedKmh;
+    const step = Math.sign(diff) * Math.min(Math.abs(diff), maxAccel * dtSec);
+    tr.speedKmh += step;
+
+    // Verplaatsing met harde minimum-afstand (fysiek onmogelijk om door elkaar heen te rijden!)
+    const prevPos = tr.headPos;
+    let deltaM = (tr.speedKmh / 3.6) * tr.direction * dtSec;
+    if (deltaM > 0 && minFwdGap < 25) {
+      const allowed = Math.max(0, minFwdGap - 2.6);
+      if (deltaM > allowed) { deltaM = allowed; tr.speedKmh = 0; }
+    } else if (deltaM < 0 && minBackGap < 25) {
+      const allowed = Math.max(0, minBackGap - 2.6);
+      if (-deltaM > allowed) { deltaM = -allowed; tr.speedKmh = 0; }
+    }
+
+    tr.headPos = wrapM(tr.headPos + deltaM);
+    if (tr.direction === 1 && prevPos > 300 && tr.headPos < 50) {
+      tr.laps++;
+    }
+
+    // Stoomwolkjes uit de schoorsteen!
+    tr.steamTimer += dtMs;
+    const puffInterval = tr.speedKmh > 0.5 ? Math.max(180, 520 - tr.speedKmh * 28) : 950;
+    if (tr.steamTimer >= puffInterval) {
+      tr.steamTimer = 0;
+      const p = getTrackPoint(tr.headPos - 0.5);
+      steamPuffs.push({ x: p.x, y: p.y, r: 2.5, alpha: 0.65, vx: (Math.random()-0.5)*7, vy: -7 - Math.random()*5 });
+    }
+  }
+
+  // Update stoomwolkjes
+  for (let i = steamPuffs.length - 1; i >= 0; i--) {
+    const sf = steamPuffs[i];
+    sf.x += sf.vx * dtSec;
+    sf.y += sf.vy * dtSec;
+    sf.r += 4.2 * dtSec;
+    sf.alpha -= 0.55 * dtSec;
+    if (sf.alpha <= 0) steamPuffs.splice(i, 1);
+  }
+}
+
+function dismissCollision() {
+  activeCollision = null;
+}
+
+// ============================================================================
+// 9. ONE-CLICK SCENARIOS & CHAOS INJECTION
+// ============================================================================
+let scenarioTimers = [];
+function clearScenarioTimers() {
+  scenarioTimers = [];
+}
+
+function scheduleSim(delaySimMs, fn) {
+  const targetMs = simTimeMs + delaySimMs;
+  scenarioTimers.push({ targetMs, fn });
+}
+
+function stepScenarioEvents() {
+  for (let i = scenarioTimers.length - 1; i >= 0; i--) {
+    if (simTimeMs >= scenarioTimers[i].targetMs) {
+      const ev = scenarioTimers.splice(i, 1)[0];
+      ev.fn();
+    }
+  }
+}
+
+function seedBlockOccupied(blockIdx, ageMs = 6000) {
+  fsm.blockCount[blockIdx] = 1;
+  fsm.blockEntryTimes[blockIdx] = [simTimeMs - ageMs];
+  fsm.blockOccupiedSince[blockIdx] = simTimeMs - ageMs;
+}
+
+function resetTrackForScenario() {
+  scenarioTimers = [];
+  trains = [];
+  steamPuffs = [];
+  dismissCollision();
+  healAllHardware(true);
+  // Reset sensor passage state zodat geen oude staart-timer doorloopt
+  for (const n of nodes) {
+    n.glitchStartMs = null;
+    n.passageActive = false;
+    n.clearStartMs = null;
+    n.blockedSinceMs = null;
+    n.isStuckWarn = false;
+    n.rawBlocked = false;
+  }
+  masterReset();
+  paused = false;
+  document.getElementById('btnPause').textContent = '⏸ Pauze';
+}
+
+function runScenario(type) {
+  resetTrackForScenario();
+
+  const s1 = SENSOR_POS_M[0], s2 = SENSOR_POS_M[1], s3 = SENSOR_POS_M[2];
+
+  if (type === 'normal') {
+    logSerial('ok', 'SCENARIO', '1. Normale rit (350m rondje): de trein rijdt eindeloos rondjes over de rode baan in Breda!');
+    spawnTrain('steam5', { name: '5" Stoomtrein (Normaal)', speedKmh: 9.0, headPos: wrapM(s1 - 18) });
+    showToast('Scenario 1: Volg de trein rond de volledige 350m rode baan — zet snelheid gerust op 2× of 4×!');
+  }
+  else if (type === 'water_stop') {
+    logSerial('ok', 'SCENARIO', '2. Water/Kolen stop in Blok 3: Loc 1 staat stil in Blok 3, Loc 2 nadert de blinde bocht!');
+    seedBlockOccupied(2, 6000);
+    spawnTrain('steam5', { name: 'Loc 1 (Water/Kolen)', headPos: WATER_STOP_M, speedKmh: 0, stopAtM: WATER_STOP_M, color: '#2563eb' });
+    spawnTrain('steam35', { name: 'Loc 2 (Aankomend)', headPos: wrapM(s1 - 18), speedKmh: 8.5, color: '#dc2626' });
+    showToast('🛡️ Loc 1 staat stil in Blok 3; Loc 2 krijgt GEEL (S2) en stopt voor ROOD (S3)! (Klik op Loc 1 om weer weg te rijden)');
+  }
+  else if (type === 'spad_two_trains') {
+    logSerial('warn', 'SCENARIO', '3. Misbruik (SPAD): Loc 2 negeert ROOD bij Sein 1 en rijdt ook Blok 1 in!');
+    spawnTrain('steam35', { name: 'Loc 1 (Voorop)', headPos: wrapM(s1 - 5), speedKmh: 6.5, color: '#2563eb' });
+    scheduleSim(5500, () => {
+      spawnTrain('steam35', { name: 'Loc 2 (Rijdt door ROOD!)', headPos: wrapM(s1 - 11), speedKmh: 5.5, obeySignals: false, color: '#ef4444' });
+    });
+    showToast('Scenario 3: Zodra Loc 1 S2 passeert, blijft Sein 1 veilig ROOD staan (blok-teller = 1) zolang Loc 2 nog in Blok 1 zit!');
+  }
+  else if (type === 'powerbank_fail') {
+    logSerial('warn', 'SCENARIO', '4. Misbruik: Powerbank Seinpaal 3 valt uit terwijl Loc 1 richting Water/Kolen rijdt!');
+    seedBlockOccupied(1, 7000);
+    spawnTrain('steam5', { name: 'Loc 1 (Stopt in B3)', headPos: wrapM(s3 - 10), speedKmh: 7.0, stopAtM: WATER_STOP_M, color: '#2563eb' });
+    scheduleSim(1800, () => {
+      toggleNodePower(2, false);
+    });
+    scheduleSim(3000, () => {
+      spawnTrain('steam35', { name: 'Loc 2 (Nadert bocht)', headPos: wrapM(s1 - 18), speedKmh: 8.5, color: '#dc2626' });
+    });
+    showToast('Scenario 4: Seinpaal 3 valt uit! Sein 1 houdt eerst 1 min Rood en gaat daarna veilig naar Geel Knipper (op zicht)!');
+  }
+  else if (type === 'blind_s2') {
+    logSerial('warn', 'SCENARIO', '5. Misbruik: Sensor S2 is defect/blind! Een trein rijdt langs S1 → mist S2 → bereikt S3.');
+    nodes[1].sensorBlind = true;
+    spawnTrain('steam35', { name: 'Loc (S2 mist deze)', headPos: wrapM(s1 - 12), speedKmh: 9.0, color: '#a855f7' });
+    showToast('Scenario 5: Sensor 2 is blind. Kijk hoe Blok 1 veilig ROOD blijft en S3 een volgordestoring meldt!');
+  }
+  else if (type === 'reverse_shunt') {
+    logSerial('warn', 'SCENARIO', '6. Misbruik: Trein rijdt Blok 2 in, stopt en rijdt achteruit (rangeren) terug over Sensor 2!');
+    seedBlockOccupied(0, 8000);
+    const tr = spawnTrain('steam35', { name: 'Rangeerloc', headPos: wrapM(s2 - 9), speedKmh: 7.5, color: '#f59e0b' });
+    scheduleSim(9000, () => {
+      if (trains.includes(tr)) {
+        tr.direction = -1;
+        tr.desiredSpeedKmh = 5.5;
+        tr.obeySignals = false;
+        logSerial('warn', 'RANGEREN', 'Rangeerloc zet in Blok 2 de omkeerhefboom om en rijdt ACHTERUIT terug naar S2!');
+      }
+    });
+    showToast('Scenario 6: Loc rijdt Blok 2 in en gaat na 9s achteruit terug over S2 — systeem vangt dit veilig op!');
+  }
+  else if (type === 'ghost_s2') {
+    logSerial('warn', 'SCENARIO', '7. Misbruik: Trein rijdt net Blok 1 in; kort daarna loopt een wandelaar/vogel door Sensor 2!');
+    spawnTrain('steam5', { name: '5" Stoomtrein in B1', headPos: wrapM(s1 - 5), speedKmh: 7.0, color: '#16a34a' });
+    scheduleSim(4200, () => {
+      triggerGhostPulse(1, 350);
+      logSerial('warn', 'SPOOK', '🦜 Vogel / wandelaar onderbreekt Sensor 2 (350ms) terwijl trein nog maar net in Blok 1 zit!');
+    });
+    showToast('Scenario 7: MIN_TRANSIT_MS herkent dat de trein onmogelijk al bij S2 kan zijn → Blok 1 blijft veilig beschermd!');
+  }
+  else if (type === 'slow_gaps') {
+    logSerial('ok', 'SCENARIO', '8. Lange 5" trein rijdt stapvoets (2.5 km/u) over S1 & S2 — kijk naar de groene staart-timer tussen wagons!');
+    spawnTrain('steam5', { name: 'Lange Passagierstrein', headPos: wrapM(s1 - 5), speedKmh: 2.5, color: '#dc2626' });
+    showToast('Scenario 8: Klik op "Zoom Blinde Bocht" en let op de lichtstraal bij S1 tussen elke wagon!');
+  }
+  else if (type === 'auto_sweep_ok') {
+    masterReset();
+    config.autoSweepRecovery = true;
+    document.getElementById('chkAutoRecovery').checked = true;
+    logSerial('warn', 'SCENARIO', '9. Zelfherstel-test: Vogel triggert S2 → Sein 1 houdt 1 min Rood → Geel Knipper → Veegtrein geeft blok-voor-blok vrij!');
+    triggerGhostPulse(1, 300);
+    scheduleSim(2500, () => {
+      spawnTrain('steam35', { name: 'Veegtrein #1 (Op zicht)', headPos: wrapM(s1 - 18), speedKmh: 8.0, color: '#eab308' });
+    });
+    scheduleSim(8000, () => {
+      spawnTrain('steam35', { name: 'Volgende Trein #2', headPos: wrapM(s1 - 28), speedKmh: 7.5, color: '#16a34a' });
+    });
+    showToast('Scenario 9: Trein #1 wacht op Sein 1 Rood-pauze (1 min), rijdt op Geel Knipper in en geeft Blok 1 direct vrij bij S2!');
+  }
+  else if (type === 'auto_sweep_blocked') {
+    masterReset();
+    config.autoSweepRecovery = true;
+    document.getElementById('chkAutoRecovery').checked = true;
+    logSerial('warn', 'SCENARIO', '10. Zelfherstel-veiligheidstest: Verborgen loc in Blok 3 (Water/Kolen) + storing → Veegtrein stopt op zicht!');
+    spawnTrain('steam5', { name: 'Verborgen Loc (Water/Kolen)', headPos: WATER_STOP_M, speedKmh: 0, stopAtM: WATER_STOP_M, color: '#2563eb' });
+    triggerFaultLockout('FAULT_LOCKOUT', 'Seinpaal 2 was kort herstart (loc in Blok 3 onbekend)');
+    scheduleSim(3500, () => {
+      spawnTrain('steam35', { name: 'Veegtrein #1 (Op zicht)', headPos: wrapM(s1 - 16), speedKmh: 8.0, color: '#eab308' });
+    });
+    scheduleSim(12000, () => {
+      spawnTrain('steam35', { name: 'Volgende Trein #2', headPos: wrapM(s1 - 28), speedKmh: 8.0, color: '#dc2626' });
+    });
+    showToast('Scenario 10: Veegtrein #1 geeft B1 & B2 vrij, ZIET de verborgen loc in B3 en stopt! Trein #2 stopt veilig voor Sein 3 (ROOD)!');
+  }
+
+  renderNodesPanel();
+  renderTrainsList();
+}
+
+// ============================================================================
+// 10. HARDWARE FAULT CONTROLS
+// ============================================================================
+function triggerGhostPulse(k, durationMs) {
+  nodes[k].manualPulseUntilMs = Math.max(nodes[k].manualPulseUntilMs, simTimeMs + durationMs);
+  logSerial('warn', `TEST-S${k + 1}`, `Handmatige lichtstraal-onderbreking (${durationMs}ms) op ${nodes[k].name}.`);
+  refreshNodePopover();
+}
+
+function toggleNodeBlind(k) {
+  nodes[k].sensorBlind = !nodes[k].sensorBlind;
+  logSerial('warn', `HW-S${k + 1}`, `${nodes[k].name} sensor: ${nodes[k].sensorBlind ? 'BLIND / DEFECT (ziet geen treinen!)' : 'Hersteld'}.`);
+  renderNodesPanel();
+  refreshNodePopover();
+}
+
+function toggleNodeStuck(k) {
+  nodes[k].sensorStuckManual = !nodes[k].sensorStuckManual;
+  logSerial('warn', `HW-S${k + 1}`, `${nodes[k].name} lens: ${nodes[k].sensorStuckManual ? 'PERMANENT GEBLOKKEERD (takje/vuil)' : 'Vrijgemaakt'}.`);
+  renderNodesPanel();
+  refreshNodePopover();
+}
+
+function toggleNodeWifi(k) {
+  nodes[k].wifiOk = !nodes[k].wifiOk;
+  logSerial('warn', `WIFI-S${k + 1}`, `${nodes[k].name} ESP-NOW radio: ${nodes[k].wifiOk ? 'VERBONDEN' : 'VERBROKEN (geen pakketten)'}.`);
+  renderNodesPanel();
+  refreshNodePopover();
+}
+
+function toggleNodePower(k, forceState = null) {
+  const next = forceState !== null ? forceState : !nodes[k].powered;
+  nodes[k].powered = next;
+  if (next) {
+    nodes[k].bootId++;
+    nodes[k].localPassageCount = 0; // Reset lokale teller bij koude herstart!
+    nodes[k].lastBootSimMs = simTimeMs;
+    nodes[k].lastMasterRxMs = simTimeMs; // Start watchdog vers
+    logSerial('warn', `BOOT-S${k + 1}`, `${nodes[k].name} POWERBANK AAN → Koude herstart (Boot #${nodes[k].bootId})!`);
+    if (k === 0) {
+      fsm.mode = 'BOOT_INIT';
+      fsm.faultReason = 'Master (Seinpaal 1) is herstart — controleer baan & druk op Vrijgave';
+      fsm.blockCount = [0, 0, 0];
+      fsm.blockEntryTimes = [[], [], []];
+      fsm.pendingExitBlock = [false, false, false, false];
+      fsm.lastSeenHbMs = [simTimeMs, simTimeMs, simTimeMs, simTimeMs];
+      logSerial('err', 'BOOT-MASTER', 'Seinpaal 1 (Master) herstart in veilige stand BOOT_INIT!');
+    }
+  } else {
+    logSerial('err', `POWER-S${k + 1}`, `${nodes[k].name} BATTERIJ / POWERBANK LEEG! ESP32 uitgeschakeld.`);
+  }
+  renderNodesPanel();
+  refreshNodePopover();
+}
+
+function healAllHardware(silent = false) {
+  for (const n of nodes) {
+    n.powered = true;
+    n.wifiOk = true;
+    n.sensorBlind = false;
+    n.sensorStuckManual = false;
+    n.manualPulseUntilMs = -1;
+    n.localCommLost = false;
+    n.lastMasterRxMs = simTimeMs;
+    fsm.lastSeenHbMs[n.id] = simTimeMs;
+    fsm.knownBootId[n.id] = n.bootId;
+  }
+  if (!silent) {
+    logSerial('ok', 'HARDWARE', 'Alle 4 ESP32 nodes, batterijen, Wi-Fi en sensoren hersteld.');
+    showToast('🔧 Hardware hersteld!');
+  }
+  renderNodesPanel();
+  refreshNodePopover();
+}
+
+function clearAllTrains() {
+  trains = [];
+  steamPuffs = [];
+  scenarioTimers = [];
+  dismissCollision();
+  logSerial('info', 'BAAN', 'Alle fysieke treinen van de baan verwijderd. (Let op: bezette blokken blijven ROOD tot Baanmeester Vrijgave!)');
+  renderTrainsList();
+}
+
+function togglePause() {
+  paused = !paused;
+  document.getElementById('btnPause').textContent = paused ? '▶ Hervat' : '⏸ Pauze';
+}
+
+// ============================================================================
+// 11. SVG STATIC TRACK & DYNAMIC RENDERING
+// ============================================================================
+function initSvgTrack() {
+  const base = document.getElementById('trackBaseLayer');
+  const rails = document.getElementById('trackRailsLayer');
+
+  // Volledige 350m rode baan als subtiele high-contrast overlay exact op de rode lijn van de kaart
+  const fullPts = buildTrackPolyline(0, 0, 1.5);
+  base.innerHTML = `
+    <polyline points="${fullPts}" fill="none" stroke="rgba(15,23,42,0.42)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+  `;
+  rails.innerHTML = `
+    <polyline points="${fullPts}" fill="none" stroke="#ef4444" stroke-width="2.6" stroke-linejoin="round" opacity="0.88"/>
+  `;
+
+  // Blok-glow paden over Blok 1, 2 en 3 (dynamisch updatebaar bij slepen!)
+  const glow = document.getElementById('blockGlowLayer');
+  glow.innerHTML = `
+    <polyline id="blkGlow0" points="" fill="none" stroke="rgba(16,232,107,0.45)" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline id="blkGlow1" points="" fill="none" stroke="rgba(16,232,107,0.45)" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline id="blkGlow2" points="" fill="none" stroke="rgba(16,232,107,0.45)" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+    <!-- Compacte blok status-badges op de kaart -->
+    <g font-size="9.2" font-weight="700" font-family="ui-monospace, Consolas, monospace" pointer-events="none">
+      <g id="blkBadge0"><rect x="-48" y="-9" width="96" height="17" rx="4" fill="rgba(11,17,27,0.88)" stroke="#344d73"/><text id="blkLbl0" x="0" y="3" text-anchor="middle" fill="#86efac">B1 • VRIJ</text></g>
+      <g id="blkBadge1"><rect x="-48" y="-9" width="96" height="17" rx="4" fill="rgba(11,17,27,0.88)" stroke="#344d73"/><text id="blkLbl1" x="0" y="3" text-anchor="middle" fill="#86efac">B2 • VRIJ</text></g>
+      <g id="blkBadge2"><rect x="-51" y="-9" width="102" height="17" rx="4" fill="rgba(11,17,27,0.88)" stroke="#344d73"/><text id="blkLbl2" x="0" y="3" text-anchor="middle" fill="#86efac">B3 • VRIJ</text></g>
+    </g>
+  `;
+
+  buildSensorsAndSignalsSvg();
+  updateTrackGeometryOverlays();
+}
+
+function buildSensorsAndSignalsSvg() {
+  const sLayer = document.getElementById('sensorsLayer');
+  const mLayer = document.getElementById('signalsLayer');
+  const wLayer = document.getElementById('wifiLinksLayer');
+
+  // ESP-NOW verbindingslijnen tussen Master (S1) en S2, S3, S4
+  wLayer.innerHTML = [1, 2, 3].map(idx => `
+    <line id="wifiLink${idx}" x1="0" y1="0" x2="0" y2="0"
+          stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.45"/>
+  `).join('');
+
+  // Lichtsensoren dwars over de rode baan (VERSLEEPBAAR langs het spoor + klik = spook-puls!)
+  let sHtml = '';
+  for (let k = 0; k < 4; k++) {
+    sHtml += `
+      <g id="sensorGrp${k}" class="draggable-svg" onpointerdown="startDrag(event, 'sensor', ${k})"
+         title="Sleep langs de rode baan om S${k+1} te verplaatsen • Korte klik = spook-puls (350ms)">
+        <line id="beamHit${k}" x1="0" y1="0" x2="0" y2="0" stroke="transparent" stroke-width="22"/>
+        <line id="beam${k}" x1="0" y1="0" x2="0" y2="0" stroke="#10e86b" stroke-width="3.2" stroke-dasharray="3 2"/>
+        <circle id="beamDotA${k}" cx="0" cy="0" r="3.4" fill="#fff" stroke="#0f172a" stroke-width="1.2"/>
+        <circle id="beamDotB${k}" cx="0" cy="0" r="3.4" fill="#fff" stroke="#0f172a" stroke-width="1.2"/>
+        <!-- Duidelijk versleepbaar S1..S4 handvat -->
+        <circle id="sensorHandle${k}" cx="0" cy="0" r="9.5" fill="rgba(15,25,40,0.92)" stroke="#38bdf8" stroke-width="1.8"/>
+        <text id="sensorHandleTxt${k}" x="0" y="0" text-anchor="middle" fill="#fff" font-size="8.2" font-weight="800" font-family="ui-monospace,Consolas,monospace" pointer-events="none">S${k+1}</text>
+      </g>
+    `;
+  }
+  sLayer.innerHTML = sHtml;
+
+  // 3 Seinpalen + Sensor 4 unit (VERSLEEPBAAR op de kaart + klik = powerbank aan/uit!)
+  let mHtml = '';
+  for (let k = 0; k < 3; k++) {
+    mHtml += `
+      <g>
+        <line id="mastLink${k}" x1="0" y1="0" x2="0" y2="0" stroke="#0f172a" stroke-width="2" stroke-dasharray="3 2" pointer-events="none"/>
+        <g id="mastGrp${k}" class="draggable-svg" filter="url(#cardShadow)" onpointerdown="startDrag(event, 'mast', ${k})"
+           title="Sleep om sein-kaart te verplaatsen • Korte klik = powerbank Seinpaal ${k+1} aan/uit">
+          <rect id="mastBox${k}" x="-62" y="-28" width="124" height="56" rx="9"
+                fill="rgba(13,22,36,0.94)" stroke="#344d73" stroke-width="2"/>
+          <rect x="-54" y="-22" width="20" height="44" rx="10" fill="#070a10" stroke="#64748b" stroke-width="1.3"/>
+          <circle id="lampR${k}" cx="-44" cy="-12" r="5.5" fill="#3a1218"/>
+          <circle id="lampY${k}" cx="-44" cy="0"   r="5.5" fill="#3b2f0e"/>
+          <circle id="lampG${k}" cx="-44" cy="12"  r="5.5" fill="#0d3320"/>
+          <text x="-28" y="-10" fill="#fff" font-size="10.8" font-weight="700">SEIN ${k + 1}${k===0?' ★':''}</text>
+          <text id="mastAspTxt${k}" x="-28" y="4" fill="#fca5a5" font-size="9.5" font-weight="700" font-family="ui-monospace,Consolas,monospace">ROOD</text>
+          <text id="mastStatTxt${k}" x="-28" y="17" fill="#8ea4c2" font-size="8.8" font-family="ui-monospace,Consolas,monospace">WiFi OK • Klik ⚙</text>
+        </g>
+      </g>
+    `;
+  }
+
+  mHtml += `
+    <g>
+      <line id="mastLink3" x1="0" y1="0" x2="0" y2="0" stroke="#0f172a" stroke-width="2" stroke-dasharray="3 2" pointer-events="none"/>
+      <g id="mastGrp3" class="draggable-svg" filter="url(#cardShadow)" onpointerdown="startDrag(event, 'mast', 3)"
+         title="Sleep om Sensor 4 kaart te verplaatsen • Korte klik = powerbank aan/uit">
+        <rect id="mastBox3" x="-58" y="-24" width="116" height="48" rx="9"
+              fill="rgba(13,22,36,0.94)" stroke="#344d73" stroke-width="2"/>
+        <circle id="lampS4" cx="-42" cy="0" r="7" fill="#0d3320" stroke="#64748b" stroke-width="1.3"/>
+        <text x="-28" y="-8" fill="#fff" font-size="10.5" font-weight="700">SENSOR 4</text>
+        <text id="mastAspTxt3" x="-28" y="5" fill="#86efac" font-size="9" font-weight="700" font-family="ui-monospace,Consolas,monospace">EINDSENSOR</text>
+        <text id="mastStatTxt3" x="-28" y="17" fill="#8ea4c2" font-size="8.5" font-family="ui-monospace,Consolas,monospace">WiFi OK • Klik ⚙</text>
+      </g>
+    </g>
+  `;
+
+  mLayer.innerHTML = mHtml;
+}
+
+// Herbereken alle blok-polylines, blok-badges, sensoren en verbindingslijnen na slepen of slider!
+function updateTrackGeometryOverlays() {
+  WATER_STOP_M = Math.round((SENSOR_POS_M[2] + SENSOR_POS_M[3]) / 2);
+
+  // 1. Blok-glow polylines en midden-badges
+  for (let b = 0; b < 3; b++) {
+    const pts = buildTrackPolyline(SENSOR_POS_M[b], SENSOR_POS_M[b + 1], 1.2);
+    const gl = document.getElementById(`blkGlow${b}`);
+    if (gl) gl.setAttribute('points', pts);
+
+    const midM = (SENSOR_POS_M[b] + SENSOR_POS_M[b + 1]) / 2;
+    const mp = getTrackPoint(midM);
+    // Plaats badge netjes aan de binnenkant van de bocht (of iets opzij)
+    const bx = Math.max(54, Math.min(970, mp.x - mp.nx * 24));
+    const by = Math.max(18, Math.min(585, mp.y - mp.ny * 24));
+    const badge = document.getElementById(`blkBadge${b}`);
+    if (badge) badge.setAttribute('transform', `translate(${bx.toFixed(1)},${by.toFixed(1)})`);
+  }
+
+  // 2. Sensoren S1..S4 + verbindingslijnen naar sein-kaarten
+  for (let k = 0; k < 4; k++) {
+    const p = getTrackPoint(SENSOR_POS_M[k]);
+    const x1 = p.x - p.nx * 12, y1 = p.y - p.ny * 12;
+    const x2 = p.x + p.nx * 12, y2 = p.y + p.ny * 12;
+
+    const beam = document.getElementById(`beam${k}`);
+    const hit  = document.getElementById(`beamHit${k}`);
+    const dA   = document.getElementById(`beamDotA${k}`);
+    const dB   = document.getElementById(`beamDotB${k}`);
+    const hnd  = document.getElementById(`sensorHandle${k}`);
+    const hTxt = document.getElementById(`sensorHandleTxt${k}`);
+
+    for (const el of [beam, hit]) {
+      if (!el) continue;
+      el.setAttribute('x1', x1.toFixed(1)); el.setAttribute('y1', y1.toFixed(1));
+      el.setAttribute('x2', x2.toFixed(1)); el.setAttribute('y2', y2.toFixed(1));
+    }
+    if (dA) { dA.setAttribute('cx', x1.toFixed(1)); dA.setAttribute('cy', y1.toFixed(1)); }
+    if (dB) { dB.setAttribute('cx', x2.toFixed(1)); dB.setAttribute('cy', y2.toFixed(1)); }
+    const hx = p.x + p.nx * 17, hy = p.y + p.ny * 17;
+    if (hnd)  { hnd.setAttribute('cx', hx.toFixed(1)); hnd.setAttribute('cy', hy.toFixed(1)); }
+    if (hTxt) { hTxt.setAttribute('x', hx.toFixed(1)); hTxt.setAttribute('y', (hy + 3).toFixed(1)); }
+
+    const mc = mastCoords[k];
+    const grp = document.getElementById(`mastGrp${k}`);
+    const lnk = document.getElementById(`mastLink${k}`);
+    if (grp) grp.setAttribute('transform', `translate(${mc.x.toFixed(1)},${mc.y.toFixed(1)})`);
+    if (lnk) {
+      lnk.setAttribute('x1', mc.x.toFixed(1)); lnk.setAttribute('y1', mc.y.toFixed(1));
+      lnk.setAttribute('x2', p.x.toFixed(1));  lnk.setAttribute('y2', p.y.toFixed(1));
+    }
+  }
+
+  // 3. ESP-NOW Wi-Fi lijnen tussen Master S1 en S2, S3, S4
+  for (let idx = 1; idx < 4; idx++) {
+    const wl = document.getElementById(`wifiLink${idx}`);
+    if (wl) {
+      wl.setAttribute('x1', mastCoords[0].x.toFixed(1)); wl.setAttribute('y1', mastCoords[0].y.toFixed(1));
+      wl.setAttribute('x2', mastCoords[idx].x.toFixed(1)); wl.setAttribute('y2', mastCoords[idx].y.toFixed(1));
+    }
+  }
+
+  // 4. Update live bloklengte-HUD en sliders in Instellingen
+  const b1 = Math.round(SENSOR_POS_M[1] - SENSOR_POS_M[0]);
+  const b2 = Math.round(SENSOR_POS_M[2] - SENSOR_POS_M[1]);
+  const b3 = Math.round(SENSOR_POS_M[3] - SENSOR_POS_M[2]);
+  const tot = b1 + b2 + b3;
+  const hud = document.getElementById('blockLengthsHud');
+  if (hud) hud.innerHTML = `Blok 1: <b>${b1}m</b> • Blok 2: <b>${b2}m</b> • Blok 3: <b>${b3}m</b> (Totaal: <b>${tot}m</b>)`;
+  const sum = document.getElementById('posBlockSummary');
+  if (sum) {
+    const warn = (Math.min(b1, b2, b3) < 16) ? ' ⚠️ Kort blok: verlaag evt. MIN_TRANSIT_MS!' : '';
+    sum.textContent = `Blok 1 = ${b1}m • Blok 2 = ${b2}m • Blok 3 = ${b3}m (Totaal ${tot}m)${warn}`;
+  }
+  for (let k = 0; k < 4; k++) {
+    const lbl = document.getElementById(`posLbl${k}`);
+    const rng = document.getElementById(`posRng${k}`);
+    if (lbl) lbl.textContent = Math.round(SENSOR_POS_M[k]);
+    if (rng) rng.value = Math.round(SENSOR_POS_M[k]);
+  }
+}
+
+// ============================================================================
+// DRAG-AND-DROP VOOR SENSOREN (LANGS DE RODE BAAN) & SEIN-KAARTEN
+// ============================================================================
+let dragState = null;
+
+function clientToSvg(clientX, clientY) {
+  const svg = document.getElementById('trackSvg');
+  const pt = svg.createSVGPoint();
+  pt.x = clientX; pt.y = clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+function nearestTrackMeter(x, y, minM, maxM) {
+  let bestM = minM, bestD2 = Infinity;
+  for (let i = 0; i < LOOP_SAMPLES.length; i++) {
+    const m = LOOP_SAMPLES[i].s / GEO.PX_PER_M;
+    if (m < minM || m > maxM) continue;
+    const dx = LOOP_SAMPLES[i].x - x;
+    const dy = LOOP_SAMPLES[i].y - y;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < bestD2) { bestD2 = d2; bestM = m; }
+  }
+  return Math.round(bestM);
+}
+
+function startDrag(e, type, idx) {
+  e.preventDefault();
+  e.stopPropagation();
+  const pt = clientToSvg(e.clientX, e.clientY);
+  dragState = {
+    type, idx,
+    startX: e.clientX, startY: e.clientY,
+    offsetX: type === 'mast' ? (pt.x - mastCoords[idx].x) : 0,
+    offsetY: type === 'mast' ? (pt.y - mastCoords[idx].y) : 0,
+    moved: false,
+  };
+  const el = document.getElementById(type === 'sensor' ? `sensorGrp${idx}` : `mastGrp${idx}`);
+  if (el) el.classList.add('dragging');
+}
+
+window.addEventListener('pointermove', (e) => {
+  if (!dragState) return;
+  const distPx = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+  if (distPx >= 5) dragState.moved = true;
+  if (!dragState.moved) return;
+
+  const pt = clientToSvg(e.clientX, e.clientY);
+  const k = dragState.idx;
+
+  if (dragState.type === 'sensor') {
+    const minM = (k === 0) ? 4 : (SENSOR_POS_M[k - 1] + 8);
+    const maxM = (k === 3) ? 280 : (SENSOR_POS_M[k + 1] - 8);
+    const prevP = getTrackPoint(SENSOR_POS_M[k]);
+    const newM = nearestTrackMeter(pt.x, pt.y, minM, maxM);
+    if (newM !== SENSOR_POS_M[k]) {
+      SENSOR_POS_M[k] = newM;
+      const newP = getTrackPoint(newM);
+      // Verschuif bijbehorende sein-kaart subtiel mee (blijft netjes binnen het kaartbeeld)
+      mastCoords[k].x = Math.max(66, Math.min(958, mastCoords[k].x + (newP.x - prevP.x)));
+      mastCoords[k].y = Math.max(30, Math.min(570, mastCoords[k].y + (newP.y - prevP.y)));
+      updateTrackGeometryOverlays();
+    }
+  } else if (dragState.type === 'mast') {
+    mastCoords[k].x = Math.max(66, Math.min(958, pt.x - dragState.offsetX));
+    mastCoords[k].y = Math.max(30, Math.min(570, pt.y - dragState.offsetY));
+    updateTrackGeometryOverlays();
+  }
+});
+
+window.addEventListener('pointerup', () => {
+  if (!dragState) return;
+  const { type, idx, moved } = dragState;
+  const el = document.getElementById(type === 'sensor' ? `sensorGrp${idx}` : `mastGrp${idx}`);
+  if (el) el.classList.remove('dragging');
+  dragState = null;
+
+  if (!moved) {
+    // Korte klik zonder slepen:
+    if (type === 'sensor') triggerGhostPulse(idx, 350);
+    else if (type === 'mast') openNodePopover(idx);
+  } else if (type === 'sensor') {
+    const b1 = SENSOR_POS_M[1] - SENSOR_POS_M[0];
+    const b2 = SENSOR_POS_M[2] - SENSOR_POS_M[1];
+    const b3 = SENSOR_POS_M[3] - SENSOR_POS_M[2];
+    logSerial('info', 'OPSTELLING', `Sensor S${idx + 1} verplaatst naar ${SENSOR_POS_M[idx]}m (Blokken: B1=${b1}m, B2=${b2}m, B3=${b3}m).`);
+  }
+});
+
+// ============================================================================
+// ZWEVEND STORINGS-MENU BIJ KLIKKEN OP EEN SEINPAAL OF SENSOR 4 OP DE KAART
+// ============================================================================
+let openPopoverNodeIdx = null;
+
+function openNodePopover(k) {
+  if (openPopoverNodeIdx === k) {
+    closeNodePopover();
+    return;
+  }
+  openPopoverNodeIdx = k;
+  const pop = document.getElementById('nodePopover');
+  const wrap = document.getElementById('stageWrap');
+  const svg  = document.getElementById('trackSvg');
+  if (!pop || !wrap || !svg) return;
+
+  refreshNodePopover();
+  pop.classList.add('open');
+
+  // Bereken pixel-positie van de sein-kaart binnen #stageWrap (werkt ook in Zoom-stand!)
+  const pt = svg.createSVGPoint();
+  pt.x = mastCoords[k].x;
+  pt.y = mastCoords[k].y;
+  const screenPt = pt.matrixTransform(svg.getScreenCTM());
+  const wrapRect = wrap.getBoundingClientRect();
+  let left = (screenPt.x - wrapRect.left) + 74;
+  let top  = (screenPt.y - wrapRect.top) - 40;
+
+  // Zorg dat de popover nooit buiten de kaart valt
+  const popW = pop.offsetWidth || 278;
+  const popH = pop.offsetHeight || 195;
+  if (left + popW > wrapRect.width - 10) left = (screenPt.x - wrapRect.left) - popW - 74;
+  left = Math.max(10, Math.min(wrapRect.width - popW - 10, left));
+  top  = Math.max(10, Math.min(wrapRect.height - popH - 10, top));
+  pop.style.left = `${left}px`;
+  pop.style.top  = `${top}px`;
+}
+
+function closeNodePopover() {
+  openPopoverNodeIdx = null;
+  const pop = document.getElementById('nodePopover');
+  if (pop) pop.classList.remove('open');
+}
+
+function refreshNodePopover() {
+  if (openPopoverNodeIdx === null) return;
+  const k = openPopoverNodeIdx;
+  const n = nodes[k];
+  const pop = document.getElementById('nodePopover');
+  if (!pop) return;
+
+  const pwrTxt  = n.powered ? '<b style="color:#86efac">OK</b>' : '<b style="color:#fca5a5">LEEG</b>';
+  const wifiTxt = !n.powered ? 'UIT' : (n.wifiOk ? '<b style="color:#86efac">OK</b>' : '<b style="color:#fca5a5">STORING</b>');
+  const sensTxt = !n.powered ? 'UIT' : (n.sensorBlind ? '<b style="color:#fdba74">BLIND</b>' : (n.sensorStuckManual ? '<b style="color:#fde047">GEBLOKKEERD</b>' : (n.rawBlocked ? '<b style="color:#fca5a5">BEZET</b>' : '<b style="color:#86efac">VRIJ</b>')));
+
+  pop.innerHTML = `
+    <div class="node-popover-head">
+      <strong>⚡ ${n.name} (${n.role})</strong>
+      <button class="btn btn-sm" onclick="closeNodePopover()" style="padding:2px 7px;">✕</button>
+    </div>
+    <div class="node-popover-status">
+      Batterij: ${pwrTxt} • Wi-Fi: ${wifiTxt} • Lens: ${sensTxt}
+    </div>
+    <div class="node-popover-grid">
+      <button class="btn btn-sm btn-toggle ${!n.powered ? 'active' : ''}" onclick="toggleNodePower(${k})">
+        🔋 ${n.powered ? 'Batterij leeg' : 'Batterij aan!'}
+      </button>
+      <button class="btn btn-sm btn-toggle ${!n.wifiOk ? 'active' : ''}" onclick="toggleNodeWifi(${k})">
+        📶 ${n.wifiOk ? 'Wi-Fi storing' : 'Wi-Fi aan'}
+      </button>
+      <button class="btn btn-sm btn-toggle-warn ${n.sensorStuckManual ? 'active' : ''}" onclick="toggleNodeStuck(${k})">
+        🚧 ${n.sensorStuckManual ? 'Lens vrijgeven' : 'Blokkeer lens'}
+      </button>
+      <button class="btn btn-sm btn-toggle ${n.sensorBlind ? 'active' : ''}" onclick="toggleNodeBlind(${k})">
+        🙈 ${n.sensorBlind ? 'Sensor aan' : 'Sensor blind'}
+      </button>
+      <button class="btn btn-sm" onclick="triggerGhostPulse(${k}, 350)">👻 Spook 350ms</button>
+      <button class="btn btn-sm" onclick="triggerGhostPulse(${k}, 40)">⚡ Flits 40ms</button>
+    </div>
+  `;
+}
+
+// Sluit popover bij klikken buiten de popover/seinpaal of bij Escape
+document.addEventListener('pointerdown', (e) => {
+  if (openPopoverNodeIdx === null) return;
+  const pop = document.getElementById('nodePopover');
+  if (pop && pop.contains(e.target)) return;
+  if (e.target.closest && e.target.closest('[id^="mastGrp"]')) return;
+  closeNodePopover();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeNodePopover();
+});
+
+function setSensorPosFromSlider(k, val) {
+  const minM = (k === 0) ? 4 : (SENSOR_POS_M[k - 1] + 8);
+  const maxM = (k === 3) ? 280 : (SENSOR_POS_M[k + 1] - 8);
+  const clamped = Math.max(minM, Math.min(maxM, val));
+  const prevP = getTrackPoint(SENSOR_POS_M[k]);
+  SENSOR_POS_M[k] = clamped;
+  const newP = getTrackPoint(clamped);
+  mastCoords[k].x = Math.max(66, Math.min(958, mastCoords[k].x + (newP.x - prevP.x)));
+  mastCoords[k].y = Math.max(30, Math.min(570, mastCoords[k].y + (newP.y - prevP.y)));
+  updateTrackGeometryOverlays();
+}
+
+function presetCloseSignals() {
+  // Compacter rond de blinde bocht (~22m per blok!)
+  const closePos = [50, 72, 95, 118];
+  const closeCards = [
+    { x: 356, y: 34 },
+    { x: 128, y: 124 },
+    { x: 128, y: 242 },
+    { x: 332, y: 314 },
+  ];
+  for (let k = 0; k < 4; k++) {
+    SENSOR_POS_M[k] = closePos[k];
+    mastCoords[k].x = closeCards[k].x;
+    mastCoords[k].y = closeCards[k].y;
+  }
+  updateTrackGeometryOverlays();
+  logSerial('info', 'OPSTELLING', 'Seinen compacter geplaatst rond de blinde bocht (B1=22m, B2=23m, B3=23m).');
+  showToast('📐 Seinen compacter bij elkaar gezet (~22m per blok). Je kunt ze ook vrij verslepen!');
+}
+
+function resetSignalPositions() {
+  for (let k = 0; k < 4; k++) {
+    SENSOR_POS_M[k] = DEFAULT_SENSOR_POS_M[k];
+    mastCoords[k].x = DEFAULT_MAST_COORDS[k].x;
+    mastCoords[k].y = DEFAULT_MAST_COORDS[k].y;
+  }
+  updateTrackGeometryOverlays();
+  logSerial('info', 'OPSTELLING', 'Seinposities hersteld naar standaard (B1=25m, B2=28m, B3=23m).');
+  showToast('↺ Standaard seinposities hersteld.');
+}
+
+function renderSvgDynamic() {
+  // 1. Blok-kleuren en labels
+  const isFault = (fsm.mode === 'FAULT_COMM' || fsm.mode === 'FAULT_LOCKOUT');
+  const isBoot  = (fsm.mode === 'BOOT_INIT');
+  const isSweep = (fsm.mode === 'RECOVERY_READY' || fsm.mode === 'RECOVERY_SWEEP');
+
+  for (let b = 0; b < 3; b++) {
+    const occ = fsm.blockCount[b] > 0;
+    const glow = document.getElementById(`blkGlow${b}`);
+    const lbl  = document.getElementById(`blkLbl${b}`);
+
+    if (fsm.mode === 'FAULT_COMM') {
+      glow.setAttribute('stroke', flashPhase ? 'rgba(255,46,59,0.75)' : 'rgba(255,46,59,0.22)');
+      lbl.textContent = `B${b + 1} • SYSTEEM UIT`;
+      lbl.setAttribute('fill', '#fca5a5');
+    } else if (isFault) {
+      if (config.faultAsYellowFlash) {
+        const s1HoldRed = (b === 0) && (fsm.commandedAspect[0] === 'RED');
+        if (s1HoldRed) {
+          glow.setAttribute('stroke', 'rgba(255,46,59,0.68)');
+          lbl.textContent = `B1 • PAUZE ROOD`;
+          lbl.setAttribute('fill', '#fca5a5');
+        } else {
+          glow.setAttribute('stroke', flashPhase ? 'rgba(255,190,11,0.72)' : 'rgba(255,190,11,0.22)');
+          lbl.textContent = `B${b + 1} • OP ZICHT`;
+          lbl.setAttribute('fill', '#fde047');
+        }
+      } else {
+        glow.setAttribute('stroke', flashPhase ? 'rgba(255,46,59,0.72)' : 'rgba(255,46,59,0.25)');
+        lbl.textContent = `B${b + 1} • STORING`;
+        lbl.setAttribute('fill', '#fca5a5');
+      }
+    } else if (isSweep) {
+      const sweptDone = (fsm.mode === 'RECOVERY_SWEEP' && fsm.sweepStep > b + 1);
+      const sweptNow  = (fsm.mode === 'RECOVERY_SWEEP' && fsm.sweepStep === b + 1);
+      if (sweptNow) {
+        glow.setAttribute('stroke', 'rgba(255,46,59,0.68)');
+        lbl.textContent = `B${b + 1} • VEEGTREIN`;
+        lbl.setAttribute('fill', '#fca5a5');
+      } else if (sweptDone) {
+        glow.setAttribute('stroke', 'rgba(16,232,107,0.52)');
+        lbl.textContent = `B${b + 1} • VRIJ ✓`;
+        lbl.setAttribute('fill', '#86efac');
+      } else {
+        glow.setAttribute('stroke', flashPhase ? 'rgba(255,190,11,0.72)' : 'rgba(255,190,11,0.22)');
+        lbl.textContent = `B${b + 1} • OP ZICHT`;
+        lbl.setAttribute('fill', '#fde047');
+      }
+    } else if (fsm.mode === 'NORMAL' && fsm.blockUnknown[b]) {
+      if (occ) {
+        glow.setAttribute('stroke', 'rgba(255,46,59,0.68)');
+        lbl.textContent = `B${b + 1} • VEEGTREIN`;
+        lbl.setAttribute('fill', '#fca5a5');
+      } else {
+        glow.setAttribute('stroke', flashPhase ? 'rgba(255,190,11,0.72)' : 'rgba(255,190,11,0.22)');
+        lbl.textContent = `B${b + 1} • OP ZICHT`;
+        lbl.setAttribute('fill', '#fde047');
+      }
+    } else if (isBoot) {
+      glow.setAttribute('stroke', 'rgba(255,190,11,0.45)');
+      lbl.textContent = `B${b + 1} • INIT`;
+      lbl.setAttribute('fill', '#fde68a');
+    } else if (occ) {
+      glow.setAttribute('stroke', 'rgba(255,46,59,0.68)');
+      lbl.textContent = `B${b + 1} • BEZET (${fsm.blockCount[b]})`;
+      lbl.setAttribute('fill', '#fca5a5');
+    } else {
+      glow.setAttribute('stroke', 'rgba(16,232,107,0.48)');
+      lbl.textContent = `B${b + 1} • VRIJ`;
+      lbl.setAttribute('fill', '#86efac');
+    }
+  }
+
+  // 2. ESP-NOW Wi-Fi verbindingslijnen
+  for (let k = 1; k < 4; k++) {
+    const ln = document.getElementById(`wifiLink${k}`);
+    const ok = nodes[0].powered && nodes[0].wifiOk && nodes[k].powered && nodes[k].wifiOk;
+    ln.setAttribute('stroke', ok ? '#38bdf8' : '#ff3344');
+    ln.setAttribute('opacity', ok ? '0.32' : (flashPhase ? '0.85' : '0.25'));
+  }
+
+  // 3. Lichtstralen van sensoren S1..S4
+  for (let k = 0; k < 4; k++) {
+    const beam = document.getElementById(`beam${k}`);
+    const n = nodes[k];
+    if (!n.powered) {
+      beam.setAttribute('stroke', '#475569');
+      beam.setAttribute('stroke-width', '2');
+    } else if (n.sensorBlind) {
+      beam.setAttribute('stroke', '#fb923c');
+      beam.setAttribute('stroke-width', '3');
+    } else if (n.rawBlocked) {
+      beam.setAttribute('stroke', '#ff3344');
+      beam.setAttribute('stroke-width', '4.5');
+    } else if (n.passageActive) {
+      // Staart-timer loopt nog (tussen wagons!)
+      beam.setAttribute('stroke', '#ffbe0b');
+      beam.setAttribute('stroke-width', '3.5');
+    } else {
+      beam.setAttribute('stroke', '#10e86b');
+      beam.setAttribute('stroke-width', '2.5');
+    }
+  }
+
+  // 4. Seinpalen (lampen + status)
+  for (let k = 0; k < 3; k++) {
+    const n = nodes[k];
+    const asp = n.displayedAspect;
+    const lampR = document.getElementById(`lampR${k}`);
+    const lampY = document.getElementById(`lampY${k}`);
+    const lampG = document.getElementById(`lampG${k}`);
+    const txt   = document.getElementById(`mastAspTxt${k}`);
+    const stat  = document.getElementById(`mastStatTxt${k}`);
+    const box   = document.getElementById(`mastBox${k}`);
+
+    const redOn    = (asp === 'RED') || (asp === 'RED_FLASH' && flashPhase);
+    const yellowOn = (asp === 'YELLOW') || (asp === 'YELLOW_FLASH' && flashPhase);
+    const greenOn  = (asp === 'GREEN');
+
+    lampR.setAttribute('fill', redOn ? '#ff2e3b' : '#2d0f14');
+    lampR.setAttribute('filter', redOn ? 'url(#glowRed)' : '');
+    lampY.setAttribute('fill', yellowOn ? '#ffbe0b' : '#30250a');
+    lampY.setAttribute('filter', yellowOn ? 'url(#glowYellow)' : '');
+    lampG.setAttribute('fill', greenOn ? '#10e86b' : '#0b2b1a');
+    lampG.setAttribute('filter', greenOn ? 'url(#glowGreen)' : '');
+
+    if (asp === 'OFF') {
+      txt.textContent = 'UIT • OP ZICHT';
+      txt.setAttribute('fill', '#fde047');
+      box.setAttribute('stroke', '#ff3344');
+    } else if (asp === 'RED_FLASH') {
+      txt.textContent = 'ROOD⚡ • SYST. UIT';
+      txt.setAttribute('fill', '#fca5a5');
+      box.setAttribute('stroke', flashPhase ? '#ff3344' : '#7f1d1d');
+    } else if (asp === 'YELLOW_FLASH') {
+      txt.textContent = 'GEEL (OP ZICHT)';
+      txt.setAttribute('fill', '#fde047');
+      box.setAttribute('stroke', flashPhase ? '#ffbe0b' : '#78350f');
+    } else if (asp === 'RED') {
+      txt.textContent = 'ROOD • STOP';
+      txt.setAttribute('fill', '#fca5a5');
+      box.setAttribute('stroke', '#b91c1c');
+    } else if (asp === 'YELLOW') {
+      txt.textContent = 'GEEL • REMMEN';
+      txt.setAttribute('fill', '#fde68a');
+      box.setAttribute('stroke', '#ca8a04');
+    } else {
+      txt.textContent = 'GROEN • VRIJ';
+      txt.setAttribute('fill', '#86efac');
+      box.setAttribute('stroke', '#15803d');
+    }
+
+    const wifiStr = !n.powered ? 'BATTERIJ LEEG' : (n.wifiOk ? 'WiFi OK • Klik ⚙' : 'WiFi STORING');
+    stat.textContent = wifiStr;
+  }
+
+  // Node 4 status
+  const n4 = nodes[3];
+  const lamp4 = document.getElementById('lampS4');
+  const txt4  = document.getElementById('mastAspTxt3');
+  const stat4 = document.getElementById('mastStatTxt3');
+  const box4  = document.getElementById('mastBox3');
+  if (!n4.powered) {
+    lamp4.setAttribute('fill', '#1e293b');
+    txt4.textContent = 'BATTERIJ LEEG!';
+    txt4.setAttribute('fill', '#fca5a5');
+    box4.setAttribute('stroke', '#ff3344');
+  } else if (n4.rawBlocked) {
+    lamp4.setAttribute('fill', '#ff3344');
+    txt4.textContent = 'STRAAL BEZET';
+    txt4.setAttribute('fill', '#fca5a5');
+    box4.setAttribute('stroke', '#ffbe0b');
+  } else if (n4.passageActive) {
+    lamp4.setAttribute('fill', '#ffbe0b');
+    txt4.textContent = 'STAART-TIMER';
+    txt4.setAttribute('fill', '#fde68a');
+    box4.setAttribute('stroke', '#ffbe0b');
+  } else {
+    lamp4.setAttribute('fill', n4.wifiOk ? '#10e86b' : '#ff3344');
+    txt4.textContent = n4.wifiOk ? 'EINDSENSOR VRIJ' : 'WIFI VERBROKEN!';
+    txt4.setAttribute('fill', n4.wifiOk ? '#86efac' : '#fca5a5');
+    box4.setAttribute('stroke', n4.wifiOk ? '#344d73' : '#ff3344');
+  }
+  stat4.textContent = !n4.powered ? 'BATTERIJ LEEG' : (n4.wifiOk ? 'WiFi OK • Klik ⚙' : 'WiFi STORING');
+
+  // 5. Treinen renderen op de volledige 350m rode baan!
+  const tLayer = document.getElementById('trainsLayer');
+  let tHtml = '';
+  for (const tr of trains) {
+    const intervals = getTrainCarIntervals(tr);
+    for (const car of intervals) {
+      const p = getTrackPoint(car.mid);
+      const deg = (p.angle * 180) / Math.PI;
+      const wPx = Math.max(7.5, car.len * GEO.PX_PER_M);
+      const hPx = car.type === 'loco' ? 9.5 : (car.type === 'tender' ? 8.2 : 8.0);
+
+      let carSvg = '';
+      if (car.type === 'loco') {
+        carSvg = `
+          <rect x="${(-wPx/2).toFixed(1)}" y="${(-hPx/2).toFixed(1)}" width="${wPx.toFixed(1)}" height="${hPx}" rx="2.5"
+                fill="${tr.crashed ? '#7f1d1d' : '#0f172a'}" stroke="${tr.color}" stroke-width="1.8"/>
+          <circle cx="${(wPx * 0.1).toFixed(1)}" cy="0" r="2.1" fill="#f59e0b"/>
+          <circle cx="${(wPx/2 - 0.8).toFixed(1)}" cy="0" r="1.8" fill="#fef08a"/>
+        `;
+      } else if (car.type === 'tender') {
+        carSvg = `
+          <rect x="${(-wPx/2).toFixed(1)}" y="${(-hPx/2).toFixed(1)}" width="${wPx.toFixed(1)}" height="${hPx}" rx="2"
+                fill="#1e293b" stroke="${tr.color}" stroke-width="1.4"/>
+        `;
+      } else {
+        carSvg = `
+          <rect x="${(-wPx/2).toFixed(1)}" y="${(-hPx/2).toFixed(1)}" width="${wPx.toFixed(1)}" height="${hPx}" rx="2"
+                fill="${tr.color}" stroke="#ffffff" stroke-width="1.1"/>
+        `;
+      }
+
+      tHtml += `
+        <g class="clickable-svg" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) rotate(${deg.toFixed(1)})"
+           onclick="quickToggleTrainStop(${tr.id})" title="${escapeHtml(tr.name)} — Klik om te stoppen/hervatten">
+          ${carSvg}
+        </g>
+      `;
+    }
+
+    // Compact snelheids-label bij de loc
+    const hp = getTrackPoint(tr.headPos);
+    const lx = hp.x + hp.nx * 17;
+    const ly = hp.y + hp.ny * 17;
+    const spdTxt = tr.crashed ? '💥 BOTSING' : `${tr.speedKmh.toFixed(1)} km/u${tr.direction < 0 ? ' ◀' : ''}`;
+    tHtml += `
+      <g pointer-events="none">
+        <rect x="${(lx - 32).toFixed(1)}" y="${(ly - 8).toFixed(1)}" width="64" height="14" rx="4"
+              fill="rgba(7,11,18,0.88)" stroke="${tr.crashed ? '#ff3344' : tr.color}" stroke-width="1.1"/>
+        <text x="${lx.toFixed(1)}" y="${(ly + 2).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="8.2" font-weight="700" font-family="ui-monospace,Consolas,monospace">${spdTxt}</text>
+      </g>
+    `;
+  }
+  tLayer.innerHTML = tHtml;
+
+  // 6. Stoomwolkjes
+  const eLayer = document.getElementById('effectsLayer');
+  eLayer.innerHTML = steamPuffs.map(sf =>
+    `<circle cx="${sf.x.toFixed(1)}" cy="${sf.y.toFixed(1)}" r="${sf.r.toFixed(1)}" fill="rgba(226,232,240,${Math.max(0, sf.alpha).toFixed(2)})"/>`
+  ).join('');
+}
+
+// ============================================================================
+// 12. UI PANELS RENDERING (Trains, Nodes, FSM Telemetry, Code)
+// ============================================================================
+function quickToggleTrainStop(id) {
+  const tr = trains.find(t => t.id === id);
+  if (!tr || tr.crashed) return;
+  tr.stopAtM = null;
+  if (tr.desiredSpeedKmh > 0.1) {
+    tr._savedSpeed = tr.desiredSpeedKmh;
+    tr.desiredSpeedKmh = 0;
+    logSerial('info', 'LOC', `${tr.name} handmatig gestopt op ${(tr.headPos).toFixed(1)}m.`);
+  } else {
+    tr.desiredSpeedKmh = tr._savedSpeed || 7.0;
+    logSerial('info', 'LOC', `${tr.name} rijdt weer weg (${tr.desiredSpeedKmh.toFixed(1)} km/u).`);
+  }
+  renderTrainsList();
+}
+
+function setTrainSpeed(id, kmh) {
+  const tr = trains.find(t => t.id === id);
+  if (!tr || tr.crashed) return;
+  tr.stopAtM = null;
+  tr.desiredSpeedKmh = kmh;
+  const el = document.getElementById(`trSpdLbl${id}`);
+  if (el) el.textContent = `${kmh.toFixed(1)} km/u`;
+}
+
+function toggleTrainReverse(id) {
+  const tr = trains.find(t => t.id === id);
+  if (!tr || tr.crashed) return;
+  tr.stopAtM = null;
+  tr.direction *= -1;
+  logSerial('warn', 'LOC', `${tr.name} rijrichting omgekeerd → ${tr.direction > 0 ? 'VOORUIT' : 'ACHTERUIT (Rangeren)'}!`);
+  renderTrainsList();
+}
+
+function toggleTrainSpad(id) {
+  const tr = trains.find(t => t.id === id);
+  if (!tr || tr.crashed) return;
+  tr.obeySignals = !tr.obeySignals;
+  logSerial('warn', 'LOC', `${tr.name}: ${tr.obeySignals ? 'Respecteert seinen weer' : '⚠️ NEGEERT SEINEN (SPAD-test)!'}`);
+  renderTrainsList();
+}
+
+function addWagonToTrain(id) {
+  const tr = trains.find(t => t.id === id);
+  if (!tr) return;
+  const wagonCount = tr.cars.filter(c => c.type === 'wagon').length;
+  if (wagonCount >= 20) { showToast('Maximaal 20 wagons per trein bereikt.'); return; }
+
+  const gapBefore = (tr.cars.length > 0 && tr.cars[tr.cars.length - 1].type === 'loco') ? 0.40 : 0.45;
+  const addLen = 2.1 + gapBefore;
+  const oldTail = getTrainTailPos(tr);
+  const newTail = wrapM(oldTail - addLen);
+  const myLen = getTrainTotalLength(tr);
+
+  // Voorkom overlap met een trein die er direct achter staat
+  for (const other of trains) {
+    if (other === tr) continue;
+    const backGap = forwardDistM(other.headPos, oldTail);
+    const maxClear = TRACK_LENGTH_M - myLen - getTrainTotalLength(other);
+    if (backGap < maxClear && backGap < addLen + 2.6) {
+      showToast(`⚠️ Geen ruimte achter ${tr.name} voor een extra wagon (${other.name} staat er direct achter).`);
+      return;
+    }
+  }
+
+  // Voorkom dat een nieuwe wagon achteruit op een al gepasseerde sensor valt (valse dubbele telling!)
+  for (let k = 0; k < 4; k++) {
+    if (nodes[k].passageActive) continue;
+    const sPos = SENSOR_POS_M[k];
+    const dFromNewTail = forwardDistM(newTail, sPos);
+    if (dFromNewTail <= addLen + 0.25 || dFromNewTail >= TRACK_LENGTH_M - 0.25) {
+      showToast(`⚠️ Rijd eerst iets door voorbij S${k + 1} voordat je een wagon aankoppelt (anders valt de wagon achteruit op de sensor!).`);
+      return;
+    }
+  }
+
+  if (tr.cars.length > 0) {
+    tr.cars[tr.cars.length - 1].gap = gapBefore;
+  }
+  tr.cars.push({ type: 'wagon', len: 2.1, gap: 0 });
+  logSerial('info', 'LOC', `Wagon aangekoppeld aan ${tr.name} (nu ${wagonCount + 1} wagens, totaal ${getTrainTotalLength(tr).toFixed(1)}m).`);
+  renderTrainsList();
+}
+
+function removeWagonFromTrain(id) {
+  const tr = trains.find(t => t.id === id);
+  if (!tr) return;
+  const lastIdx = tr.cars.length - 1;
+  if (lastIdx <= 0 || tr.cars[lastIdx].type !== 'wagon') return;
+  tr.cars.pop();
+  tr.cars[tr.cars.length - 1].gap = 0;
+  const wagonCount = tr.cars.filter(c => c.type === 'wagon').length;
+  logSerial('info', 'LOC', `Wagon afgekoppeld van ${tr.name} (nu ${wagonCount} wagens, totaal ${getTrainTotalLength(tr).toFixed(1)}m).`);
+  renderTrainsList();
+}
+
+function liftTrainOffTrack(id) {
+  const idx = trains.findIndex(t => t.id === id);
+  if (idx === -1) return;
+  const tr = trains.splice(idx, 1)[0];
+  logSerial('warn', 'ONTSPORING', `${tr.name} fysiek van de baan getild bij ${tr.headPos.toFixed(1)}m! (Sein blijft veilig ROOD tot Baanmeester-reset!)`);
+  showToast(`🏗️ ${tr.name} van de baan getild — blok blijft veilig ROOD tot Baanmeester Vrijgave.`);
+  renderTrainsList();
+}
+
+function renderTrainsList() {
+  const box = document.getElementById('trainsList');
+  document.getElementById('trainCountLabel').textContent = `${trains.length} ${trains.length === 1 ? 'trein' : 'treinen'} op baan`;
+  if (trains.length === 0) {
+    box.innerHTML = `<div class="empty-hint">Geen treinen op de baan. Kies een trein hierboven of start een testscenario hieronder.</div>`;
+    return;
+  }
+  box.innerHTML = trains.map(tr => {
+    const blk = !isInProtectedZone(tr.headPos) ? `Vrije baan (Ronde ${tr.laps})`
+              : tr.headPos < SENSOR_POS_M[1] ? 'Blok 1'
+              : tr.headPos < SENSOR_POS_M[2] ? 'Blok 2'
+              : 'Blok 3 (Water/Kolen)';
+    return `
+      <div class="train-card ${tr.crashed ? 'crashed' : ''}">
+        <div class="train-card-top">
+          <div class="train-name">
+            <span class="legend-dot" style="background:${tr.color}"></span>
+            ${escapeHtml(tr.name)}
+          </div>
+          <div class="train-meta" id="trMeta${tr.id}">${blk} • ${tr.headPos.toFixed(0)}m</div>
+        </div>
+        <div class="train-slider-row">
+          <span>Snelheid:</span>
+          <input type="range" min="0" max="12" step="0.5" value="${tr.desiredSpeedKmh}"
+                 oninput="setTrainSpeed(${tr.id}, parseFloat(this.value))" ${tr.crashed ? 'disabled' : ''}>
+          <b id="trSpdLbl${tr.id}" style="min-width:56px;text-align:right;font-family:var(--mono);color:var(--text)">${tr.desiredSpeedKmh.toFixed(1)} km/u</b>
+        </div>
+        <div class="train-actions">
+          <button class="btn btn-sm" onclick="quickToggleTrainStop(${tr.id})">${tr.desiredSpeedKmh > 0.1 ? '⏹ Stop' : '▶ Rij'}</button>
+          <button class="btn btn-sm" onclick="addWagonToTrain(${tr.id})" title="Koppel een extra wagon achteraan deze trein">➕ Wagon</button>
+          <button class="btn btn-sm" onclick="removeWagonFromTrain(${tr.id})" title="Koppel de achterste wagon los" ${tr.cars.some(c => c.type === 'wagon') ? '' : 'disabled style="opacity:0.45"'}>➖ Wagon</button>
+          <button class="btn btn-sm btn-toggle-warn ${tr.direction < 0 ? 'active' : ''}" onclick="toggleTrainReverse(${tr.id})">🔄 ${tr.direction < 0 ? 'Achteruit!' : 'Achteruit'}</button>
+          <button class="btn btn-sm btn-toggle ${!tr.obeySignals ? 'active' : ''}" onclick="toggleTrainSpad(${tr.id})" title="Schakel autopilot uit om door ROOD te rijden">🚦 ${tr.obeySignals ? 'Negeer Rood' : 'Rijdt door ROOD!'}</button>
+          <button class="btn btn-sm" onclick="liftTrainOffTrack(${tr.id})" title="Simuleer ontsporing / loc van baan tillen">🏗️ Van baan</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderNodesPanel() {
+  const grid = document.getElementById('nodesGrid');
+  grid.innerHTML = nodes.map((n, k) => {
+    const isOnline = n.powered && n.wifiOk && (k === 0 || (nodes[0].powered && nodes[0].wifiOk));
+    const badgeCls = !n.powered ? 'badge-off' : (!n.wifiOk ? 'badge-off' : (n.sensorBlind || n.sensorStuckManual ? 'badge-warn' : 'badge-on'));
+    const badgeTxt = !n.powered ? 'STROOM UIT' : (!n.wifiOk ? 'WIFI UIT' : (n.sensorBlind ? 'BLIND' : 'ONLINE'));
+
+    return `
+      <div class="node-card ${!isOnline ? 'offline' : ''} ${n.rawBlocked ? 'sensor-hit' : ''}" id="nodeCard${k}">
+        <div class="node-head">
+          <div>
+            <div class="node-title">${n.name}</div>
+            <div style="font-size:10.5px;color:var(--text-dim)">${n.role}</div>
+          </div>
+          <span class="node-badge ${badgeCls}" id="nodeBadge${k}">${badgeTxt}</span>
+        </div>
+
+        <div class="node-telemetry">
+          <span>Straal: <b id="nodeBeam${k}">VRIJ</b></span>
+          <span>Batterij: <b id="nodeBat${k}">${n.powered ? 'OK' : 'LEEG'}</b></span>
+          <span>Heartbeat: <b id="nodeHb${k}">0.0s</b></span>
+          <span>Boot #: <b>#${n.bootId}</b></span>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-bottom:2px">
+            <span>Staart-debounce (wagon-gaten)</span>
+            <span id="nodeTailTxt${k}">—</span>
+          </div>
+          <div class="tail-bar-wrap"><div class="tail-bar-fill" id="nodeTailBar${k}"></div></div>
+        </div>
+
+        <div class="node-faults">
+          <button class="btn btn-sm" onclick="triggerGhostPulse(${k}, 350)" title="Simuleer vogel / wandelaar / stoomwolk (350ms)">👻 Spook 350ms</button>
+          <button class="btn btn-sm" onclick="triggerGhostPulse(${k}, 40)" title="Test glitch-filter (<100ms flits)">⚡ Flits 40ms</button>
+          <button class="btn btn-sm btn-toggle-warn ${n.sensorStuckManual ? 'active' : ''}" onclick="toggleNodeStuck(${k})">🚧 Blokkeer lens</button>
+          <button class="btn btn-sm btn-toggle ${n.sensorBlind ? 'active' : ''}" onclick="toggleNodeBlind(${k})">🙈 Maak blind</button>
+          <button class="btn btn-sm btn-toggle ${!n.wifiOk ? 'active' : ''}" onclick="toggleNodeWifi(${k})">📶 ${n.wifiOk ? 'Wi-Fi uit' : 'Wi-Fi aan'}</button>
+          <button class="btn btn-sm btn-toggle ${!n.powered ? 'active' : ''}" onclick="toggleNodePower(${k})">🔋 ${n.powered ? 'Stroom uit' : 'Herstart!'}</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function updateLiveTelemetryUI() {
+  // Update Node telemetry light-weight (zonder hele DOM te herbouwen)
+  for (let k = 0; k < 4; k++) {
+    const n = nodes[k];
+    const card = document.getElementById(`nodeCard${k}`);
+    if (!card) continue;
+    const beamEl = document.getElementById(`nodeBeam${k}`);
+    const batEl  = document.getElementById(`nodeBat${k}`);
+    const hbEl   = document.getElementById(`nodeHb${k}`);
+    const barEl  = document.getElementById(`nodeTailBar${k}`);
+    const txtEl  = document.getElementById(`nodeTailTxt${k}`);
+
+    beamEl.textContent = !n.powered ? 'UIT' : (n.sensorBlind ? 'BLIND' : (n.rawBlocked ? 'ONDERBROKEN' : (n.passageActive ? 'WACHT STAART' : 'VRIJ')));
+    beamEl.style.color = n.rawBlocked ? '#fca5a5' : (n.passageActive ? '#fde68a' : '#86efac');
+    batEl.textContent = n.powered ? 'OK' : 'LEEG';
+    batEl.style.color = n.powered ? '#86efac' : '#fca5a5';
+
+    const hbAge = k === 0 ? 0 : Math.max(0, (simTimeMs - fsm.lastSeenHbMs[k]) / 1000);
+    hbEl.textContent = k === 0 ? (n.powered ? 'MASTER' : 'UIT') : `${hbAge.toFixed(1)}s`;
+    hbEl.style.color = (hbAge * 1000 > config.heartbeatTimeoutMs) ? '#ff3344' : '#cbd5e1';
+
+    if (n.passageActive && !n.rawBlocked && n.clearStartMs !== null) {
+      const pct = Math.min(100, ((simTimeMs - n.clearStartMs) / config.tailClearMs) * 100);
+      barEl.style.width = `${pct.toFixed(0)}%`;
+      txtEl.textContent = `${Math.round(simTimeMs - n.clearStartMs)} / ${config.tailClearMs} ms`;
+    } else if (n.passageActive && n.rawBlocked) {
+      barEl.style.width = '100%';
+      barEl.style.background = '#ff3344';
+      txtEl.textContent = 'Trein op sensor';
+    } else {
+      barEl.style.width = '0%';
+      barEl.style.background = 'linear-gradient(90deg, var(--yellow), var(--green))';
+      txtEl.textContent = '—';
+    }
+
+    card.classList.toggle('sensor-hit', n.rawBlocked);
+  }
+
+  // Update Active Trains live meter readout
+  for (const tr of trains) {
+    const el = document.getElementById(`trMeta${tr.id}`);
+    if (!el) continue;
+    const blk = !isInProtectedZone(tr.headPos) ? `Vrije baan (Ronde ${tr.laps})`
+              : tr.headPos < SENSOR_POS_M[1] ? 'Blok 1 (Bocht)'
+              : tr.headPos < SENSOR_POS_M[2] ? 'Blok 2 (Blinde bocht)'
+              : 'Blok 3 (Water/Kolen)';
+    el.textContent = `${blk} • ${tr.headPos.toFixed(0)}m${tr.stoppedReason ? ' • ' + tr.stoppedReason : ''}`;
+  }
+
+  // Update FSM boxen
+  for (let b = 0; b < 3; b++) {
+    const el = document.getElementById(`fsmB${b}`);
+    const c = fsm.blockCount[b];
+    if (fsm.blockUnknown[b]) {
+      el.textContent = c > 0 ? `${c} (VEEGTREIN)` : 'OP ZICHT (⚠)';
+      el.style.color = c > 0 ? '#fca5a5' : '#fde047';
+    } else {
+      el.textContent = c > 0 ? `${c} (BEZET)` : '0 (VRIJ)';
+      el.style.color = c > 0 ? '#fca5a5' : '#86efac';
+    }
+  }
+  document.getElementById('fsmMode').textContent = fsm.mode;
+  document.getElementById('fsmFault').textContent = fsm.faultReason || 'Geen';
+  document.getElementById('fsmPkts').textContent = `${packetCount} pkts`;
+
+  updateStatusBanner();
+}
+
+function updateStatusBanner() {
+  const pill = document.getElementById('systemStatusPill');
+  const pillTxt = document.getElementById('systemStatusText');
+  const banner = document.getElementById('alertBanner');
+  const bannerTxt = document.getElementById('alertBannerText');
+  const bannerBtn = document.getElementById('alertBannerBtn');
+
+  if (fsm.mode === 'BOOT_INIT') {
+    pill.className = 'status-pill status-boot';
+    pillTxt.textContent = 'OPSTARTEN — WACHT OP VRIJGAVE';
+    banner.className = 'alert-banner banner-boot show';
+    bannerTxt.textContent = '🔒 Opstartbeveiliging: alle seinpalen staan veilig op ROOD tot de baanmeester visueel controleert dat de blinde bocht leeg is en op "Baanmeester Vrijgave" drukt.';
+    bannerBtn.style.display = 'inline-flex';
+  } else if (fsm.mode === 'RECOVERY_READY' || fsm.mode === 'RECOVERY_SWEEP') {
+    pill.className = 'status-pill status-sweep';
+    pillTxt.textContent = fsm.mode === 'RECOVERY_READY'
+      ? 'GEEL KNIPPER — WACHT OP VEEGTREIN'
+      : `VEEGTREIN ACTIEF (STAP ${fsm.sweepStep}/4)`;
+    banner.className = 'alert-banner banner-sweep show';
+    if (fsm.mode === 'RECOVERY_READY') {
+      bannerTxt.textContent = '🟡 ZELFHERSTEL (GEEL KNIPPER): Rijden op zicht (max 4 km/u). De 1e trein fungeert als Veegtrein (S1→S2→S3→S4) en zet S1 direct op VAST ROOD achter zich!';
+    } else {
+      const remSweep = Math.max(0, (config.sweepTimeoutMs - (simTimeMs - fsm.sweepStageTime)) / 1000);
+      bannerTxt.textContent = `🟡 VEEGTREIN BEZIG (${fsm.faultReason}) | ⏳ Timeout over ${remSweep.toFixed(0)}s (bij geen aankomst volgende sensor → herstart Geel Knipper)`;
+    }
+    bannerBtn.style.display = 'inline-flex';
+  } else if (fsm.mode === 'FAULT_COMM') {
+    pill.className = 'status-pill status-fault';
+    pillTxt.textContent = 'BATTERIJ / WIFI UIT — ROOD KNIPPER';
+    banner.className = 'alert-banner banner-fault show';
+    bannerTxt.textContent = `🔴⚡ SYSTEEM BUITEN BEDRIJF (ALLE LAMPEN ROOD KNIPPER): ${fsm.faultReason} — Vervang lege powerbank / herstel Wi-Fi. Treinen rijden op zicht!`;
+    bannerBtn.style.display = 'inline-flex';
+  } else if (fsm.mode === 'FAULT_LOCKOUT') {
+    if (config.faultAsYellowFlash) {
+      const remHold = (config.faultRedHoldMs > 0 && fsm.faultStartedAtMs !== null)
+        ? Math.max(0, (config.faultRedHoldMs - (simTimeMs - fsm.faultStartedAtMs)) / 1000)
+        : 0;
+      if (remHold > 0) {
+        const totSec = Math.ceil(remHold);
+        const fmtHold = totSec >= 60
+          ? `${Math.floor(totSec / 60)}m ${String(totSec % 60).padStart(2, '0')}s`
+          : `${totSec}s`;
+        pill.className = 'status-pill status-fault';
+        pillTxt.textContent = `STORING — SEIN 1 ROOD (${fmtHold})`;
+        banner.className = 'alert-banner banner-fault show';
+        bannerTxt.textContent = `🔴 STORING (${fsm.faultReason}) | Sein 1 blijft nog ${fmtHold} op VAST ROOD zodat treinen in de bocht op Geel Knipper (S2/S3) het traject kunnen verlaten...`;
+      } else {
+        pill.className = 'status-pill status-sweep';
+        pillTxt.textContent = 'STORING — GEEL KNIPPER (OP ZICHT)';
+        banner.className = 'alert-banner banner-sweep show';
+        let countdownNote = '';
+        if (config.autoSweepRecovery && fsm.faultHardwareHealthySince !== null) {
+          const rem = Math.max(0, (config.autoRecoveryWaitMs - (simTimeMs - fsm.faultHardwareHealthySince)) / 1000);
+          countdownNote = ` | ⏳ Hardware gezond — Veegtrein-herstel gereed over ${rem.toFixed(1)}s`;
+        } else if (fsm.mode === 'FAULT_COMM') {
+          countdownNote = ' | ⚠️ Wacht op herstel Wi-Fi/powerbank (machinisten rijden veilig op zicht)';
+        }
+        bannerTxt.textContent = `🟡 STORING (GEEL KNIPPER — OP ZICHT max 4 km/u): ${fsm.faultReason}${countdownNote}`;
+      }
+    } else {
+      pill.className = 'status-pill status-fault';
+      pillTxt.textContent = 'STORING — VEILIGE STAND (ROOD)';
+      banner.className = 'alert-banner banner-fault show';
+      let countdownNote = '';
+      if (config.autoSweepRecovery && fsm.faultHardwareHealthySince !== null) {
+        const rem = Math.max(0, (config.autoRecoveryWaitMs - (simTimeMs - fsm.faultHardwareHealthySince)) / 1000);
+        countdownNote = ` | ⏳ Hardware gezond — over ${rem.toFixed(1)}s naar GEEL KNIPPER (Veegtrein)...`;
+      }
+      bannerTxt.textContent = `🛑 FAIL-SAFE VERGRENDELING (ROOD KNIPPER): ${fsm.faultReason}${countdownNote}`;
+    }
+    bannerBtn.style.display = 'inline-flex';
+  } else if (fsm.mode === 'NORMAL' && fsm.blockUnknown.some(Boolean)) {
+    const unkList = fsm.blockUnknown.map((u, idx) => u ? `B${idx + 1}` : null).filter(Boolean).join(', ');
+    const sweepingIdx = fsm.blockUnknown.findIndex((u, idx) => u && fsm.blockCount[idx] > 0);
+    pill.className = 'status-pill status-sweep';
+    pillTxt.textContent = `BLOK-VOOR-BLOK HERSTEL (${unkList} OP ZICHT)`;
+    banner.className = 'alert-banner banner-sweep show';
+    if (sweepingIdx >= 0 && fsm.blockOccupiedSince[sweepingIdx] !== null) {
+      const remTo = Math.max(0, (config.sweepTimeoutMs - (simTimeMs - fsm.blockOccupiedSince[sweepingIdx])) / 1000);
+      bannerTxt.textContent = `🟡 BLOK-VOOR-BLOK HERSTEL: Veegtrein in Blok ${sweepingIdx + 1} (timeout over ${remTo.toFixed(0)}s) • Nog op zicht: ${unkList}. Zodra Blok ${sweepingIdx + 1} verlaten is, wordt Sein ${sweepingIdx + 1} direct vrijgegeven!`;
+    } else {
+      bannerTxt.textContent = `🟡 BLOK-VOOR-BLOK HERSTEL (GEEL KNIPPER op ${unkList}): Rijden op zicht (max 4 km/u). Elk blok dat de trein verlaat wordt direct vrijgegeven!`;
+    }
+    bannerBtn.style.display = 'inline-flex';
+  } else if (fsm.blockLongWarn.some(Boolean) || nodes.some(n => n.isStuckWarn)) {
+    pill.className = 'status-pill status-warn';
+    pillTxt.textContent = 'NORMAAL • LANGDURIG BEZET';
+    banner.className = 'alert-banner';
+  } else {
+    pill.className = 'status-pill status-normal';
+    pillTxt.textContent = 'NORMAAL BEDRIJF (FAIL-SAFE)';
+    banner.className = 'alert-banner';
+  }
+}
+
+// ============================================================================
+// 13. PARAMETERS, TABS, MODAL & ESP32 C++ CODE GENERATOR
+// ============================================================================
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(`tab-${id}`).classList.add('active');
+  if (id === 'code') refreshEspCode();
+}
+
+function updateParam(key, val, labelId) {
+  config[key] = val;
+  document.getElementById(labelId).textContent = val;
+  refreshEspCode();
+}
+
+function updateBoolParam(key, val) {
+  config[key] = val;
+  refreshEspCode();
+}
+
+function openMapModal()  { document.getElementById('mapModal').classList.add('open'); }
+function closeMapModal() { document.getElementById('mapModal').classList.remove('open'); }
+
+function generateEsp32Cpp() {
+  return `/*
+ * Stoomgroep Zuid Breda — Blinde Bocht Seinbeveiliging (Fail-Safe ESP32 / ESP-NOW)
+ * --------------------------------------------------------------------------------
+ * 1 firmware-bestand voor alle 4 verplaatsbare units! Stel hieronder NODE_ID in:
+ *   NODE_ID 0 = Seinpaal 1 (Master / Coordinator + Sensor S1 + Reset-sleutel)
+ *   NODE_ID 1 = Seinpaal 2 (Slave + Sensor S2 + Autonome Watchdog)
+ *   NODE_ID 2 = Seinpaal 3 (Slave + Sensor S3 + Autonome Watchdog)
+ *   NODE_ID 3 = Sensor 4   (Slave alleen uitrij-sensor, geen seinlampen)
+ */
+
+#include <Arduino.h>
+#include <WiFi.h>
+#include <esp_now.h>
+
+// ===================== 1. CONFIGURATIE PER UNIT =====================
+#define NODE_ID 0  // <-- Wijzig naar 0, 1, 2 of 3 bij het flashen!
+
+// GPIO Pinout (aanpassen naar eigen printplaat / MOSFET driver)
+constexpr uint8_t PIN_SENSOR_IN   = 32;  // Lichtsluis / IR-ontvanger (GPIO32 ondersteunt interne INPUT_PULLUP!)
+constexpr bool    SENSOR_ACTIVE_LOW = true;
+constexpr uint8_t PIN_LED_RED     = 25;
+constexpr uint8_t PIN_LED_YELLOW  = 26;
+constexpr uint8_t PIN_LED_GREEN   = 27;
+constexpr uint8_t PIN_RESET_BTN   = 13;  // Alleen op Master (Seinpaal 1): Baanmeester vrijgave
+
+// ===================== 2. FAIL-SAFE PARAMETERS ======================
+constexpr uint32_t GLITCH_FILTER_MS     = ${config.glitchFilterMs};   // Filtert insecten/korte lichtflits
+constexpr uint32_t TAIL_CLEAR_MS        = ${config.tailClearMs};  // Overbrugt openingen tussen wagons
+constexpr uint32_t MIN_TRANSIT_MS       = ${config.minTransitMs};  // Anti-spook minimale blok-rijtijd
+constexpr uint32_t HEARTBEAT_INTERVAL_MS= ${config.heartbeatIntervalMs};   // ESP-NOW heartbeat elke 0,5s
+constexpr uint32_t HEARTBEAT_TIMEOUT_MS = ${config.heartbeatTimeoutMs};  // Geen contact -> autonoom ROOD!
+constexpr bool     EARLY_CURVE_YELLOW   = ${config.earlyCurveYellow ? 'true' : 'false'};
+constexpr bool     STRICT_LOCKOUT       = ${config.strictAnomalyLockout ? 'true' : 'false'};
+constexpr bool     FAULT_AS_YELLOW_FLASH= ${config.faultAsYellowFlash ? 'true' : 'false'}; // true = Storing toont GEEL KNIPPER (na Sein 1 Rood-pauze); false = ROOD KNIPPER
+constexpr uint32_t FAULT_RED_HOLD_MS    = ${config.faultRedHoldMs}; // Sein 1 blijft bij storing eerst zó lang op VAST ROOD voor zelfherstel!
+constexpr bool     AUTO_SWEEP_RECOVERY  = ${config.autoSweepRecovery ? 'true' : 'false'}; // Zelfherstel via Veegtrein (Geel Knipper)
+constexpr bool     SWEEP_BLOCK_BY_BLOCK = ${config.sweepBlockByBlock ? 'true' : 'false'}; // true = Blok 1 vrij na S2, Blok 2 na S3!
+constexpr uint32_t RECOVERY_WAIT_MS     = ${config.autoRecoveryWaitMs}; // Wachttijd gezonde hardware voor Geel Knipper
+constexpr uint32_t SWEEP_TIMEOUT_MS     = ${config.sweepTimeoutMs}; // Max tijd per blok tijdens Veegtrein (tegen vastlopen!)
+constexpr bool     STALE_BLOCK_TO_SIGHT = ${config.staleBlockToSight ? 'true' : 'false'}; // Vast blok -> Geel Knipper (NOOIT direct Groen!)
+constexpr uint32_t STALE_BLOCK_MS       = ${config.staleBlockMs}; // Tijd voor B1/B2 naar Geel Knipper (echte baan: 120000-180000ms)
+constexpr uint32_t STALE_BLOCK3_MS      = ${config.staleBlock3Ms}; // Ruimere tijd voor B3 Water/Kolen (echte baan: 300000-600000ms)
+constexpr bool     AUTO_WIFI_HEAL       = ${config.autoWifiHeal ? 'true' : 'false'}; // Direct herstel na Wi-Fi dip zonder gemiste treinen
+
+// Broadcast MAC (of vul de echte MAC-adressen van de 4 ESP32's in voor extra beveiliging)
+uint8_t BROADCAST_MAC[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+
+// ===================== 3. ESP-NOW PROTOCOL ==========================
+enum Aspect : uint8_t { ASP_RED = 0, ASP_YELLOW = 1, ASP_GREEN = 2, ASP_RED_FLASH = 3, ASP_YELLOW_FLASH = 4 };
+enum MsgType : uint8_t { MSG_HEARTBEAT = 1, MSG_SENSOR_HEAD = 2, MSG_SENSOR_TAIL = 3, MSG_MASTER_STATE = 4 };
+enum SysMode : uint8_t {
+  MODE_BOOT_INIT = 0, MODE_NORMAL = 1, MODE_FAULT_COMM = 2,
+  MODE_FAULT_LOCKOUT = 3, MODE_RECOVERY_READY = 4, MODE_RECOVERY_SWEEP = 5
+};
+
+struct __attribute__((packed)) EspPacket {
+  uint8_t  magic;        // 0x5A ter validatie
+  uint8_t  type;         // MsgType
+  uint8_t  nodeId;       // 0..3
+  uint32_t bootToken;    // Willekeurige ID bij boot -> detecteert onverwachte herstart!
+  uint32_t passageCount; // Monotoon oplopende teller -> bewijst 0 gemiste treinen bij Wi-Fi dip!
+  bool     rawBlocked;
+  bool     passageActive;
+  uint8_t  aspects[3];   // Door Master gecommandeerde seinbeelden voor S1, S2, S3
+  uint8_t  sysMode;      // SysMode
+};
+
+// ===================== 4. LOKALE SENSOR STATE =======================
+uint32_t myBootToken     = 0;
+uint32_t myPassageCount  = 0;
+uint32_t glitchStartMs   = 0;
+uint32_t clearStartMs    = 0;
+bool     passageActive   = false;
+uint32_t lastHbSentMs    = 0;
+uint32_t lastMasterRxMs  = 0;
+Aspect   localAspect     = ASP_RED; // Altijd veilig opstarten op ROOD!
+
+// ===================== 5. MASTER STATE MACHINE ======================
+#if NODE_ID == 0
+SysMode  sysMode = MODE_BOOT_INIT;
+SysMode  preCommMode = MODE_NORMAL;
+uint16_t blockCount[3] = {0, 0, 0};
+bool     blockUnknown[3] = {false, false, false}; // Per blok: true = nog niet geveegd (GEEL KNIPPER)
+// Kleine FIFO per blok (max 8 treinen) voor anti-spook MIN_TRANSIT_MS
+uint32_t entryQueue[3][8];
+uint8_t  entryHead[3] = {0, 0, 0};
+uint8_t  entryLen[3]  = {0, 0, 0};
+bool     pendingExitBlock[4] = {false, false, false, false};
+bool     remotePassage[4] = {false, false, false, false};
+bool     remoteRawBlocked[4] = {false, false, false, false};
+bool     nodeEverSeen[4] = {true, false, false, false};
+uint32_t lastSeenHb[4] = {0, 0, 0, 0};
+uint32_t knownBootToken[4] = {0, 0, 0, 0};
+uint32_t syncedPassageCount[4] = {0, 0, 0, 0};
+uint32_t latestPassageCount[4] = {0, 0, 0, 0};
+uint32_t faultStartedAtMs = 0;
+uint32_t faultHealthySinceMs = 0;
+uint8_t  sweepStep = 0;
+uint32_t sweepStageMs = 0;
+Aspect   cmdAspect[3] = {ASP_RED, ASP_RED, ASP_RED};
+bool     prevResetBtnLow = false;
+
+void pushEntryTime(uint8_t b, uint32_t t) {
+  if (entryLen[b] < 8) {
+    entryQueue[b][(entryHead[b] + entryLen[b]) % 8] = t;
+    entryLen[b]++;
+  }
+}
+uint32_t peekOldestEntry(uint8_t b) {
+  return (entryLen[b] > 0) ? entryQueue[b][entryHead[b]] : 0;
+}
+void popOldestEntry(uint8_t b) {
+  if (entryLen[b] > 0) {
+    entryHead[b] = (entryHead[b] + 1) % 8;
+    entryLen[b]--;
+  }
+}
+
+void enterFault(SysMode m, const char* reason) {
+  if (m == MODE_FAULT_COMM && sysMode != MODE_FAULT_COMM) {
+    preCommMode = (sysMode == MODE_NORMAL) ? MODE_NORMAL : MODE_FAULT_LOCKOUT;
+  }
+  sysMode = m;
+  faultStartedAtMs = millis();
+  faultHealthySinceMs = 0;
+  sweepStep = 0;
+  Serial.printf("[FAIL-SAFE] ALLES ROOD! Reden: %s\\n", reason);
+}
+
+void onHeadDetected(uint8_t k) {
+  uint32_t now = millis();
+  syncedPassageCount[k] = latestPassageCount[k];
+
+  // Tijdens storing/opstart: registreer uitrijdende treinen zonder bloktellers te vervuilen of Rood-pauze te resetten!
+  if (sysMode == MODE_FAULT_COMM || sysMode == MODE_FAULT_LOCKOUT || sysMode == MODE_BOOT_INIT) return;
+
+  // --- Veegtrein Zelfherstel (hele-traject modus als SWEEP_BLOCK_BY_BLOCK == false) ---
+  if (!SWEEP_BLOCK_BY_BLOCK && sysMode == MODE_RECOVERY_READY) {
+    if (k == 0) {
+      sysMode = MODE_RECOVERY_SWEEP;
+      sweepStep = 1;
+      sweepStageMs = now;
+      Serial.println("[VEEGTREIN] S1 gestart -> S1 blijft VAST ROOD tot S4!");
+    } else {
+      enterFault(MODE_FAULT_LOCKOUT, "Onverwachte sensor tijdens Geel Knipper");
+    }
+    return;
+  }
+  if (!SWEEP_BLOCK_BY_BLOCK && sysMode == MODE_RECOVERY_SWEEP) {
+    if (k == 0 || k != sweepStep || (now - sweepStageMs < MIN_TRANSIT_MS)) {
+      enterFault(MODE_FAULT_LOCKOUT, "Veegtrein afgebroken (volgorde/2e trein/te snel)!");
+      return;
+    }
+    sweepStep = k + 1;
+    sweepStageMs = now;
+    Serial.printf("[VEEGTREIN] S%u OK (stap %u/4)\\n", k + 1, sweepStep);
+    return;
+  }
+
+  // In Blok-voor-blok modus: 2e trigger op een nog-onbekend bezet blok (SPAD of achteruit) -> lockout!
+  if (k < 3 && blockUnknown[k] && blockCount[k] > 0) {
+    enterFault(MODE_FAULT_LOCKOUT, "2e trigger tijdens verkenning onbekend blok!");
+    return;
+  }
+
+  // --- Normale Fail-Safe tellerlogica ---
+  if (k == 0) {
+    pushEntryTime(0, now);
+    blockCount[0]++;
+    return;
+  }
+  uint8_t prev = k - 1;
+  if (k < 3) {
+    pushEntryTime(k, now);
+    blockCount[k]++;
+  }
+  if (blockCount[prev] == 0) {
+    pendingExitBlock[k] = false;
+    if (STRICT_LOCKOUT) enterFault(MODE_FAULT_LOCKOUT, "Onverwachte sensor-trigger");
+    return;
+  }
+  if ((now - peekOldestEntry(prev)) < MIN_TRANSIT_MS) {
+    pendingExitBlock[k] = false; // Anti-spook: blok NIET vrijgeven!
+    if (STRICT_LOCKOUT) enterFault(MODE_FAULT_LOCKOUT, "Te snelle transit (spookmelding)");
+    return;
+  }
+  pendingExitBlock[k] = true; // Pas verlagen bij STAART-VRIJ!
+}
+
+void onTailCleared(uint8_t k) {
+  if (sysMode == MODE_FAULT_COMM || sysMode == MODE_FAULT_LOCKOUT || sysMode == MODE_BOOT_INIT) return;
+  if (sysMode == MODE_RECOVERY_SWEEP) {
+    if (k == 3 && sweepStep == 4) {
+      for (int i = 0; i < 3; i++) {
+        if (remoteRawBlocked[i] || remotePassage[i]) {
+          enterFault(MODE_FAULT_LOCKOUT, "S1/S2/S3 nog bezet bij einde Veegtrein!");
+          return;
+        }
+      }
+      for (int b = 0; b < 3; b++) { blockCount[b] = 0; entryHead[b] = 0; entryLen[b] = 0; }
+      for (int i = 0; i < 4; i++) pendingExitBlock[i] = false;
+      sweepStep = 0;
+      sysMode = MODE_NORMAL;
+      Serial.println("[ZELFHERSTEL] Veegtrein S1->S2->S3->S4 voltooid -> NORMAAL (GROEN)!");
+    }
+    return;
+  }
+  if (k == 0) return;
+  uint8_t prev = k - 1;
+  if (pendingExitBlock[k]) {
+    pendingExitBlock[k] = false;
+    if (blockCount[prev] > 0) {
+      blockCount[prev]--;
+      popOldestEntry(prev);
+      if (blockCount[prev] == 0 && blockUnknown[prev]) {
+        blockUnknown[prev] = false; // BLOK-VOOR-BLOK: dit blok is nu fysiek vrijgeveegd!
+        Serial.printf("[ZELFHERSTEL] Blok %u vrijgeveegd -> Sein %u direct vrijgegeven!\\n", prev + 1, prev + 1);
+      }
+    }
+  }
+}
+
+void computeMasterAspects() {
+  if (sysMode == MODE_BOOT_INIT) {
+    Aspect b = FAULT_AS_YELLOW_FLASH ? ASP_YELLOW_FLASH : ASP_RED;
+    cmdAspect[0] = cmdAspect[1] = cmdAspect[2] = b;
+    return;
+  }
+  if (sysMode == MODE_FAULT_COMM) {
+    // Batterij leeg / sensor of Wi-Fi uit -> ALLE overige lampen op ROOD KNIPPER (systeem werkt niet!)
+    cmdAspect[0] = cmdAspect[1] = cmdAspect[2] = ASP_RED_FLASH;
+    return;
+  }
+  if (sysMode == MODE_FAULT_LOCKOUT) {
+    if (FAULT_AS_YELLOW_FLASH) {
+      bool inRedHold = (FAULT_RED_HOLD_MS > 0) && ((millis() - faultStartedAtMs) < FAULT_RED_HOLD_MS);
+      cmdAspect[0] = inRedHold ? ASP_RED : ASP_YELLOW_FLASH; // Sein 1 eerst VAST ROOD voor zelfherstel!
+      cmdAspect[1] = ASP_YELLOW_FLASH;
+      cmdAspect[2] = ASP_YELLOW_FLASH;
+    } else {
+      cmdAspect[0] = cmdAspect[1] = cmdAspect[2] = ASP_RED_FLASH;
+    }
+    return;
+  }
+  if (sysMode == MODE_RECOVERY_READY) {
+    cmdAspect[0] = cmdAspect[1] = cmdAspect[2] = ASP_YELLOW_FLASH;
+    return;
+  }
+  if (sysMode == MODE_RECOVERY_SWEEP) {
+    cmdAspect[0] = ASP_RED;
+    cmdAspect[1] = (sweepStep >= 2) ? ASP_RED : ASP_YELLOW_FLASH;
+    cmdAspect[2] = (sweepStep >= 3) ? ASP_RED : ASP_YELLOW_FLASH;
+    return;
+  }
+  bool b0 = (blockCount[0] > 0) || remotePassage[0];
+  bool b1 = (blockCount[1] > 0) || remotePassage[1];
+  bool b2 = (blockCount[2] > 0) || remotePassage[2] || remotePassage[3];
+
+  cmdAspect[2] = b2 ? ASP_RED : (blockUnknown[2] ? ASP_YELLOW_FLASH : ASP_GREEN);
+  cmdAspect[1] = b1 ? ASP_RED : (blockUnknown[1] ? ASP_YELLOW_FLASH : ((cmdAspect[2] == ASP_RED || cmdAspect[2] == ASP_YELLOW_FLASH) ? ASP_YELLOW : ASP_GREEN));
+  cmdAspect[0] = b0 ? ASP_RED : (blockUnknown[0] ? ASP_YELLOW_FLASH : ((cmdAspect[1] == ASP_RED || cmdAspect[1] == ASP_YELLOW_FLASH) ? ASP_YELLOW : ASP_GREEN));
+  if (EARLY_CURVE_YELLOW && cmdAspect[0] == ASP_GREEN && (cmdAspect[2] == ASP_RED || cmdAspect[2] == ASP_YELLOW_FLASH)) {
+    cmdAspect[0] = ASP_YELLOW;
+  }
+}
+
+void tryMasterReset() {
+  uint32_t now = millis();
+  for (int k = 1; k < 4; k++) {
+    if (!nodeEverSeen[k] || (now - lastSeenHb[k] > HEARTBEAT_TIMEOUT_MS)) {
+      Serial.printf("[RESET] Geweigerd: Node %d offline!\\n", k + 1);
+      return;
+    }
+  }
+  for (int k = 0; k < 4; k++) {
+    if (remoteRawBlocked[k] || remotePassage[k]) {
+      Serial.printf("[RESET] Geweigerd: Sensor S%d nog bezet!\\n", k + 1);
+      return;
+    }
+  }
+  for (int b = 0; b < 3; b++) { blockCount[b] = 0; blockUnknown[b] = false; entryHead[b] = 0; entryLen[b] = 0; }
+  for (int k = 0; k < 4; k++) {
+    pendingExitBlock[k] = false;
+    syncedPassageCount[k] = latestPassageCount[k];
+  }
+  sweepStep = 0;
+  faultHealthySinceMs = 0;
+  sysMode = MODE_NORMAL;
+  Serial.println("[RESET] Baanmeester vrijgave OK -> NORMAAL BEDRIJF.");
+}
+#endif
+
+// ===================== 6. HARDWARE & THREAD-SAFE QUEUE ==============
+QueueHandle_t rxQueue = nullptr;
+
+void applySignalPins(Aspect a) {
+  if (NODE_ID == 3) return; // Sensor 4 heeft geen seinlampen
+  bool flashOn = ((millis() / 450) % 2) == 0;
+  bool r = (a == ASP_RED) || (a == ASP_RED_FLASH && flashOn);
+  bool y = (a == ASP_YELLOW) || (a == ASP_YELLOW_FLASH && flashOn);
+  bool g = (a == ASP_GREEN);
+  digitalWrite(PIN_LED_RED,    r ? HIGH : LOW);
+  digitalWrite(PIN_LED_YELLOW, y ? HIGH : LOW);
+  digitalWrite(PIN_LED_GREEN,  g ? HIGH : LOW);
+}
+
+void sendPacket(MsgType type, bool rawBlk) {
+  EspPacket pkt{};
+  pkt.magic = 0x5A;
+  pkt.type = type;
+  pkt.nodeId = NODE_ID;
+  pkt.bootToken = myBootToken;
+  pkt.passageCount = myPassageCount;
+  pkt.rawBlocked = rawBlk;
+  pkt.passageActive = passageActive;
+#if NODE_ID == 0
+  for (int i = 0; i < 3; i++) pkt.aspects[i] = cmdAspect[i];
+  pkt.sysMode = sysMode;
+#endif
+  esp_now_send(BROADCAST_MAC, (uint8_t*)&pkt, sizeof(pkt));
+}
+
+// Compatibel met zowel Arduino-ESP32 Core 2.x als Core 3.x!
+#if defined(ESP_IDF_VERSION) && ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
+void onEspNowRecv(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
+#else
+void onEspNowRecv(const uint8_t* mac, const uint8_t* data, int len) {
+#endif
+  if (len != sizeof(EspPacket) || rxQueue == nullptr) return;
+  EspPacket pkt;
+  memcpy(&pkt, data, sizeof(pkt));
+  if (pkt.magic != 0x5A || pkt.nodeId > 3) return;
+  xQueueSend(rxQueue, &pkt, 0);
+}
+
+void processIncomingPackets() {
+  EspPacket pkt;
+  while (xQueueReceive(rxQueue, &pkt, 0) == pdTRUE) {
+#if NODE_ID == 0
+    if (pkt.nodeId == 0) continue;
+    uint8_t k = pkt.nodeId;
+    nodeEverSeen[k] = true;
+    lastSeenHb[k] = millis();
+    remoteRawBlocked[k] = pkt.rawBlocked;
+    remotePassage[k] = pkt.passageActive;
+    latestPassageCount[k] = pkt.passageCount;
+    if (knownBootToken[k] == 0) {
+      knownBootToken[k] = pkt.bootToken;
+      syncedPassageCount[k] = pkt.passageCount;
+    } else if (knownBootToken[k] != pkt.bootToken) {
+      knownBootToken[k] = pkt.bootToken;
+      syncedPassageCount[k] = pkt.passageCount;
+      enterFault(MODE_FAULT_LOCKOUT, "Slave ESP32 onverwacht herstart!");
+    }
+    if (pkt.type == MSG_SENSOR_HEAD) onHeadDetected(k);
+    if (pkt.type == MSG_SENSOR_TAIL) onTailCleared(k);
+#else
+    if (pkt.nodeId == 0 && pkt.type == MSG_MASTER_STATE) {
+      lastMasterRxMs = millis();
+      if (NODE_ID < 3) localAspect = (Aspect)pkt.aspects[NODE_ID];
+    }
+#endif
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  rxQueue = xQueueCreate(16, sizeof(EspPacket));
+  pinMode(PIN_SENSOR_IN, INPUT_PULLUP);
+  if (NODE_ID < 3) {
+    pinMode(PIN_LED_RED, OUTPUT);
+    pinMode(PIN_LED_YELLOW, OUTPUT);
+    pinMode(PIN_LED_GREEN, OUTPUT);
+    applySignalPins(ASP_RED); // Direct ROOD bij inschakelen!
+  }
+  if (NODE_ID == 0) pinMode(PIN_RESET_BTN, INPUT_PULLUP);
+
+  myBootToken = esp_random();
+  WiFi.mode(WIFI_STA);
+  esp_now_init();
+  esp_now_register_recv_cb(onEspNowRecv);
+
+  esp_now_peer_info_t peer{};
+  memcpy(peer.peer_addr, BROADCAST_MAC, 6);
+  peer.channel = 0;
+  peer.encrypt = false;
+  esp_now_add_peer(&peer);
+  Serial.printf("Seinpaal Node %d gestart (BootToken=%u) -> ROOD.\\n", NODE_ID + 1, myBootToken);
+}
+
+void loop() {
+  uint32_t now = millis();
+  processIncomingPackets();
+
+  bool raw = digitalRead(PIN_SENSOR_IN) == (SENSOR_ACTIVE_LOW ? LOW : HIGH);
+
+  // Lokale Glitch-filter + Staart-debounce
+  if (raw) {
+    clearStartMs = 0;
+    if (!passageActive) {
+      if (glitchStartMs == 0) glitchStartMs = now;
+      if (now - glitchStartMs >= GLITCH_FILTER_MS) {
+        passageActive = true;
+        glitchStartMs = 0;
+        myPassageCount++;
+#if NODE_ID == 0
+        latestPassageCount[0] = myPassageCount;
+        onHeadDetected(0);
+#else
+        sendPacket(MSG_SENSOR_HEAD, raw);
+#endif
+      }
+    }
+  } else {
+    glitchStartMs = 0;
+    if (passageActive) {
+      if (clearStartMs == 0) clearStartMs = now;
+      if (now - clearStartMs >= TAIL_CLEAR_MS) {
+        passageActive = false;
+        clearStartMs = 0;
+#if NODE_ID == 0
+        onTailCleared(0);
+#else
+        sendPacket(MSG_SENSOR_TAIL, raw);
+#endif
+      }
+    }
+  }
+
+#if NODE_ID == 0
+  remoteRawBlocked[0] = raw;
+  remotePassage[0] = passageActive;
+  bool btnLow = (digitalRead(PIN_RESET_BTN) == LOW);
+  if (btnLow && !prevResetBtnLow) tryMasterReset();
+  prevResetBtnLow = btnLow;
+
+  bool allOnline = true;
+  for (int k = 1; k < 4; k++) {
+    if (!nodeEverSeen[k] || (now - lastSeenHb[k] > HEARTBEAT_TIMEOUT_MS)) {
+      allOnline = false;
+      if (sysMode == MODE_NORMAL || sysMode == MODE_RECOVERY_READY || sysMode == MODE_RECOVERY_SWEEP) {
+        enterFault(MODE_FAULT_COMM, "Heartbeat timeout van een seinpaal/sensor");
+      }
+    }
+  }
+  bool allClear = true;
+  for (int k = 0; k < 4; k++) if (remoteRawBlocked[k] || remotePassage[k]) allClear = false;
+
+  // Laag 1: Direct zelfherstel na korte Wi-Fi dip (als passageCount ongewijzigd is!)
+  if (sysMode == MODE_FAULT_COMM && allOnline) {
+    bool zeroMissed = true;
+    for (int k = 1; k < 4; k++) if (latestPassageCount[k] != syncedPassageCount[k]) zeroMissed = false;
+    if (AUTO_WIFI_HEAL && zeroMissed && allClear && preCommMode == MODE_NORMAL) {
+      sysMode = MODE_NORMAL;
+      Serial.println("[WIFI-HEAL] 0 gemiste passages -> Direct terug naar NORMAAL!");
+    } else {
+      for (int k = 1; k < 4; k++) syncedPassageCount[k] = latestPassageCount[k];
+      sysMode = MODE_FAULT_LOCKOUT;
+      faultHealthySinceMs = 0;
+    }
+  }
+
+  // Laag 2: Automatisch naar GEEL KNIPPER (Blok-voor-blok of hele traject) zodra 4/4 hardware gezond is
+  bool canAutoActivate = (sysMode == MODE_FAULT_LOCKOUT) || (sysMode == MODE_BOOT_INIT && FAULT_AS_YELLOW_FLASH);
+  if (AUTO_SWEEP_RECOVERY && canAutoActivate) {
+    if (allOnline && allClear) {
+      if (faultHealthySinceMs == 0) faultHealthySinceMs = now;
+      uint32_t waitMs = (sysMode == MODE_BOOT_INIT) ? 500 : RECOVERY_WAIT_MS;
+      bool holdDone = (sysMode == MODE_BOOT_INIT) || ((now - faultStartedAtMs) >= FAULT_RED_HOLD_MS);
+      if (holdDone && (now - faultHealthySinceMs >= waitMs)) {
+        for (int b = 0; b < 3; b++) { blockCount[b] = 0; blockUnknown[b] = true; entryHead[b] = 0; entryLen[b] = 0; }
+        for (int k = 0; k < 4; k++) pendingExitBlock[k] = false;
+        faultHealthySinceMs = 0;
+        if (SWEEP_BLOCK_BY_BLOCK) {
+          sysMode = MODE_NORMAL; // Per-blok blockUnknown[] geeft elk blok direct vrij na passage!
+          Serial.println("[ZELFHERSTEL] GEEL KNIPPER (Blok-voor-blok herstel actief)");
+        } else {
+          sysMode = MODE_RECOVERY_READY;
+          sweepStep = 0;
+          Serial.println("[ZELFHERSTEL] Over naar GEEL KNIPPER (hele traject S1->S2->S3->S4)");
+        }
+      }
+    } else {
+      faultHealthySinceMs = 0;
+    }
+  }
+
+  // Veegtrein-timeout: voorkomt vastlopen als Veegtrein achteruit terugreed of stopte
+  if (!SWEEP_BLOCK_BY_BLOCK && sysMode == MODE_RECOVERY_SWEEP && sweepStageMs > 0 && (now - sweepStageMs >= SWEEP_TIMEOUT_MS)) {
+    enterFault(MODE_FAULT_LOCKOUT, "Veegtrein-timeout (geen volgende sensor) -> herstart Geel Knipper");
+  }
+  if (SWEEP_BLOCK_BY_BLOCK && sysMode == MODE_NORMAL && allOnline) {
+    for (int b = 2; b >= 0; b--) {
+      bool blkClear = !remoteRawBlocked[b] && !remotePassage[b] && !remoteRawBlocked[b + 1] && !remotePassage[b + 1];
+      bool aheadFree = (b == 2) || (blockCount[b + 1] == 0);
+      if (blkClear && aheadFree && blockUnknown[b] && blockCount[b] > 0 && (now - peekOldestEntry(b) >= SWEEP_TIMEOUT_MS)) {
+        blockCount[b] = 0; entryHead[b] = 0; entryLen[b] = 0;
+        Serial.printf("[TIMEOUT-B%d] Geen aankomst op volgende sensor -> Sein %d terug naar GEEL KNIPPER!\\n", b + 1, b + 1);
+      }
+    }
+  }
+
+  // Langdurig vastzittend blok (B3 -> B2 -> B1): check per blok alleen de eigen 2 sensoren + vrij voorliggend blok!
+  if (STALE_BLOCK_TO_SIGHT && AUTO_SWEEP_RECOVERY && sysMode == MODE_NORMAL && allOnline) {
+    for (int b = 2; b >= 0; b--) {
+      uint32_t limitMs = (b == 2) ? STALE_BLOCK3_MS : STALE_BLOCK_MS;
+      bool blkClear = !remoteRawBlocked[b] && !remotePassage[b] && !remoteRawBlocked[b + 1] && !remotePassage[b + 1];
+      bool aheadFree = (b == 2) || (blockCount[b + 1] == 0);
+      if (blkClear && aheadFree && !blockUnknown[b] && blockCount[b] > 0 && (now - peekOldestEntry(b) >= limitMs)) {
+        if (SWEEP_BLOCK_BY_BLOCK) {
+          blockCount[b] = 0; entryHead[b] = 0; entryLen[b] = 0; blockUnknown[b] = true;
+          Serial.printf("[STALE-BLOK] Blok %d langdurig vast -> Sein %d op GEEL KNIPPER!\\n", b + 1, b + 1);
+        } else if (allClear) {
+          sysMode = MODE_RECOVERY_READY;
+          sweepStep = 0;
+          Serial.printf("[STALE-BLOK] Blok %d langdurig vast -> GEEL KNIPPER (op zicht)\\n", b + 1);
+        }
+        break;
+      }
+    }
+  }
+
+  computeMasterAspects();
+  localAspect = cmdAspect[0];
+  if (now - lastHbSentMs >= HEARTBEAT_INTERVAL_MS) {
+    lastHbSentMs = now;
+    sendPacket(MSG_MASTER_STATE, raw);
+  }
+#else
+  if (now - lastHbSentMs >= HEARTBEAT_INTERVAL_MS) {
+    lastHbSentMs = now;
+    sendPacket(MSG_HEARTBEAT, raw);
+  }
+  // AUTONOME SLAVE WATCHDOG: geen Master (batterij/Wi-Fi uit) -> ZELF naar ROOD KNIPPER!
+  if (lastMasterRxMs == 0 || (now - lastMasterRxMs > HEARTBEAT_TIMEOUT_MS)) {
+    localAspect = ASP_RED_FLASH;
+  }
+#endif
+
+  applySignalPins(localAspect);
+  delay(10);
+}
+`;
+}
+
+function refreshEspCode() {
+  const pre = document.getElementById('espCodePreview');
+  if (pre) pre.textContent = generateEsp32Cpp();
+}
+
+function copyEspCode() {
+  const code = generateEsp32Cpp();
+  navigator.clipboard.writeText(code).then(() => {
+    showToast('📋 ESP32 C++ firmware gekopieerd naar klembord!');
+  }).catch(() => {
+    showToast('Kopiëren via browser geblokkeerd — gebruik de Download .ino knop.');
+  });
+}
+
+function downloadEspCode() {
+  const blob = new Blob([generateEsp32Cpp()], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'esp32_seinpaal_failsafe.ino';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('💾 Bestand esp32_seinpaal_failsafe.ino gedownload!');
+}
+
+// ============================================================================
+// 14. MAIN SIMULATION LOOP (60fps + Fixed Logic Steps)
+// ============================================================================
+let lastFrameTime = performance.now();
+let uiSyncAcc = 0;
+
+function tick(now) {
+  const realDt = Math.min(50, now - lastFrameTime);
+  lastFrameTime = now;
+
+  if (!paused) {
+    const dtMs = realDt * simSpeed;
+    // Sub-stepping voor nauwkeurige sensor-detectie bij hoge simulatiesnelheid
+    const subSteps = Math.max(1, Math.ceil(dtMs / 16));
+    const subDt = dtMs / subSteps;
+    for (let s = 0; s < subSteps; s++) {
+      simTimeMs += subDt;
+      stepScenarioEvents();
+      stepTrains(subDt);
+      stepLocalSensors();
+      stepFailSafeNetworkAndAspects();
+    }
+  }
+
+  flashPhase = Math.floor(performance.now() / 420) % 2 === 0;
+  renderSvgDynamic();
+
+  uiSyncAcc += realDt;
+  if (uiSyncAcc >= 100) {
+    uiSyncAcc = 0;
+    updateLiveTelemetryUI();
+  }
+
+  requestAnimationFrame(tick);
+}
+
+// ============================================================================
+// 15. INITIALIZE
+// ============================================================================
+initSvgTrack();
+renderNodesPanel();
+renderTrainsList();
+updateBuilderPreview();
+refreshEspCode();
+logSerial('info', 'BOOT', 'Seinpaal-simulator Stoomgroep Zuid Breda opgestart.');
+logSerial('esp',  'ESP-NOW', '4 ESP32 nodes gedetecteerd (Sein 1 Master, Sein 2, Sein 3, Sensor 4).');
+logSerial('warn', 'BOOT', 'Opstartstand GEEL KNIPPER (op zicht): stuur direct een 1e trein door de bocht of klik op "Baanmeester Vrijgave".');
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
