@@ -95,18 +95,30 @@
     gap: 10px;
   }
 
-  /* System Status Pill */
+  /* System Status Pill (vaste breedte op desktop → header verspringt nooit!) */
   .status-pill {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    padding: 6px 13px;
+    padding: 0 13px;
+    height: 30px;
+    width: 295px;
     border-radius: 999px;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 700;
     letter-spacing: 0.3px;
     border: 1px solid transparent;
     text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+  .status-pill span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .status-pill .dot {
@@ -190,18 +202,41 @@
     color: #fde68a;
   }
 
-  /* ===== BANNER ===== */
+  /* ===== BANNER (VASTE HOOGTE — NOOIT VERSPRINGEN!) ===== */
   .alert-banner {
-    display: none;
-    padding: 9px 18px;
-    font-size: 13px;
+    display: flex;
+    height: 40px;
+    min-height: 40px;
+    max-height: 40px;
+    padding: 0 18px;
+    font-size: 12.5px;
     font-weight: 600;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    border-bottom: 1px solid transparent;
+    border-bottom: 1px solid var(--border);
+    background: rgba(14, 23, 38, 0.9);
+    color: #86efac;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
   }
-  .alert-banner.show { display: flex; }
+  .alert-banner > span {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .alert-banner.banner-normal {
+    background: linear-gradient(90deg, rgba(13, 61, 37, 0.55), rgba(14, 23, 38, 0.92));
+    border-color: rgba(16, 232, 107, 0.28);
+    color: #86efac;
+  }
+  .alert-banner.banner-warn {
+    background: linear-gradient(90deg, rgba(74, 40, 13, 0.85), rgba(45, 25, 10, 0.88));
+    border-color: rgba(251, 146, 60, 0.45);
+    color: #fed7aa;
+  }
   .alert-banner.banner-fault {
     background: linear-gradient(90deg, rgba(127,29,29,0.92), rgba(74,21,32,0.85));
     border-color: rgba(255,51,68,0.5);
@@ -954,7 +989,9 @@
       grid-column: 1 / -1;
       justify-content: center;
       font-size: 10.5px;
-      padding: 5px 10px;
+      padding: 0 10px;
+      height: 28px;
+      width: 100%;
       text-align: center;
     }
     .header-controls .btn {
@@ -967,12 +1004,15 @@
     }
 
     .alert-banner {
-      padding: 7px 11px;
-      font-size: 11.5px;
-      flex-wrap: wrap;
+      height: 34px;
+      min-height: 34px;
+      max-height: 34px;
+      padding: 0 10px;
+      font-size: 11px;
+      flex-wrap: nowrap;
       gap: 8px;
     }
-    .alert-banner .btn { width: 100%; justify-content: center; min-height: 34px; }
+    .alert-banner .btn { display: none !important; }
 
     main {
       padding: 0 8px 20px;
@@ -3876,28 +3916,28 @@ function updateStatusBanner() {
   if (fsm.mode === 'BOOT_INIT') {
     pill.className = 'status-pill status-boot';
     pillTxt.textContent = 'OPSTARTEN — WACHT OP VRIJGAVE';
-    banner.className = 'alert-banner banner-boot show';
-    bannerTxt.textContent = '🔒 Opstartbeveiliging: alle seinpalen staan veilig op ROOD tot de baanmeester visueel controleert dat de blinde bocht leeg is en op "Baanmeester Vrijgave" drukt.';
-    bannerBtn.style.display = 'inline-flex';
+    banner.className = 'alert-banner banner-boot';
+    bannerTxt.textContent = '🔒 Opstartbeveiliging: alle seinpalen staan veilig op ROOD tot de baanmeester visueel controleert en vrijgeeft.';
+    bannerBtn.style.visibility = 'visible';
   } else if (fsm.mode === 'RECOVERY_READY' || fsm.mode === 'RECOVERY_SWEEP') {
     pill.className = 'status-pill status-sweep';
     pillTxt.textContent = fsm.mode === 'RECOVERY_READY'
       ? 'GEEL KNIPPER — WACHT OP VEEGTREIN'
       : `VEEGTREIN ACTIEF (STAP ${fsm.sweepStep}/4)`;
-    banner.className = 'alert-banner banner-sweep show';
+    banner.className = 'alert-banner banner-sweep';
     if (fsm.mode === 'RECOVERY_READY') {
-      bannerTxt.textContent = '🟡 ZELFHERSTEL (GEEL KNIPPER): Rijden op zicht (max 4 km/u). De 1e trein fungeert als Veegtrein (S1→S2→S3→S4) en zet S1 direct op VAST ROOD achter zich!';
+      bannerTxt.textContent = '🟡 ZELFHERSTEL (GEEL KNIPPER): Rijden op zicht (max 4 km/u) — 1e trein veegt het traject vrij (S1→S4).';
     } else {
       const remSweep = Math.max(0, (config.sweepTimeoutMs - (simTimeMs - fsm.sweepStageTime)) / 1000);
-      bannerTxt.textContent = `🟡 VEEGTREIN BEZIG (${fsm.faultReason}) | ⏳ Timeout over ${remSweep.toFixed(0)}s (bij geen aankomst volgende sensor → herstart Geel Knipper)`;
+      bannerTxt.textContent = `🟡 VEEGTREIN BEZIG (${fsm.faultReason}) | ⏳ Timeout ${remSweep.toFixed(0)}s`;
     }
-    bannerBtn.style.display = 'inline-flex';
+    bannerBtn.style.visibility = 'visible';
   } else if (fsm.mode === 'FAULT_COMM') {
     pill.className = 'status-pill status-fault';
     pillTxt.textContent = 'BATTERIJ / WIFI UIT — ROOD KNIPPER';
-    banner.className = 'alert-banner banner-fault show';
-    bannerTxt.textContent = `🔴⚡ SYSTEEM BUITEN BEDRIJF (ALLE LAMPEN ROOD KNIPPER): ${fsm.faultReason} — Vervang lege powerbank / herstel Wi-Fi. Treinen rijden op zicht!`;
-    bannerBtn.style.display = 'inline-flex';
+    banner.className = 'alert-banner banner-fault';
+    bannerTxt.textContent = `🔴⚡ SYSTEEM BUITEN BEDRIJF (ROOD KNIPPER): ${fsm.faultReason} — Herstel batterij/Wi-Fi. Treinen rijden op zicht.`;
+    bannerBtn.style.visibility = 'visible';
   } else if (fsm.mode === 'FAULT_LOCKOUT') {
     if (config.faultAsYellowFlash) {
       const remHold = (config.faultRedHoldMs > 0 && fsm.faultStartedAtMs !== null)
@@ -3910,55 +3950,58 @@ function updateStatusBanner() {
           : `${totSec}s`;
         pill.className = 'status-pill status-fault';
         pillTxt.textContent = `STORING — SEIN 1 ROOD (${fmtHold})`;
-        banner.className = 'alert-banner banner-fault show';
-        bannerTxt.textContent = `🔴 STORING (${fsm.faultReason}) | Sein 1 blijft nog ${fmtHold} op VAST ROOD zodat treinen in de bocht op Geel Knipper (S2/S3) het traject kunnen verlaten...`;
+        banner.className = 'alert-banner banner-fault';
+        bannerTxt.textContent = `🔴 STORING (${fsm.faultReason}) | Sein 1 blijft nog ${fmtHold} op VAST ROOD zodat treinen kunnen uitrijden...`;
       } else {
         pill.className = 'status-pill status-sweep';
         pillTxt.textContent = 'STORING — GEEL KNIPPER (OP ZICHT)';
-        banner.className = 'alert-banner banner-sweep show';
+        banner.className = 'alert-banner banner-sweep';
         let countdownNote = '';
         if (config.autoSweepRecovery && fsm.faultHardwareHealthySince !== null) {
           const rem = Math.max(0, (config.autoRecoveryWaitMs - (simTimeMs - fsm.faultHardwareHealthySince)) / 1000);
-          countdownNote = ` | ⏳ Hardware gezond — Veegtrein-herstel gereed over ${rem.toFixed(1)}s`;
-        } else if (fsm.mode === 'FAULT_COMM') {
-          countdownNote = ' | ⚠️ Wacht op herstel Wi-Fi/powerbank (machinisten rijden veilig op zicht)';
+          countdownNote = ` | ⏳ Herstel gereed over ${rem.toFixed(1)}s`;
         }
         bannerTxt.textContent = `🟡 STORING (GEEL KNIPPER — OP ZICHT max 4 km/u): ${fsm.faultReason}${countdownNote}`;
       }
     } else {
       pill.className = 'status-pill status-fault';
       pillTxt.textContent = 'STORING — VEILIGE STAND (ROOD)';
-      banner.className = 'alert-banner banner-fault show';
+      banner.className = 'alert-banner banner-fault';
       let countdownNote = '';
       if (config.autoSweepRecovery && fsm.faultHardwareHealthySince !== null) {
         const rem = Math.max(0, (config.autoRecoveryWaitMs - (simTimeMs - fsm.faultHardwareHealthySince)) / 1000);
-        countdownNote = ` | ⏳ Hardware gezond — over ${rem.toFixed(1)}s naar GEEL KNIPPER (Veegtrein)...`;
+        countdownNote = ` | ⏳ Over ${rem.toFixed(1)}s naar Geel Knipper`;
       }
       bannerTxt.textContent = `🛑 FAIL-SAFE VERGRENDELING (ROOD KNIPPER): ${fsm.faultReason}${countdownNote}`;
     }
-    bannerBtn.style.display = 'inline-flex';
+    bannerBtn.style.visibility = 'visible';
   } else if (fsm.mode === 'NORMAL' && fsm.blockUnknown.some(Boolean)) {
     const unkList = fsm.blockUnknown.map((u, idx) => u ? `B${idx + 1}` : null).filter(Boolean).join(', ');
     const sweepingIdx = fsm.blockUnknown.findIndex((u, idx) => u && fsm.blockCount[idx] > 0);
     pill.className = 'status-pill status-sweep';
-    pillTxt.textContent = `BLOK-VOOR-BLOK HERSTEL (${unkList} OP ZICHT)`;
-    banner.className = 'alert-banner banner-sweep show';
+    pillTxt.textContent = `BLOK-HERSTEL (${unkList} OP ZICHT)`;
+    banner.className = 'alert-banner banner-sweep';
     if (sweepingIdx >= 0 && fsm.blockOccupiedSince[sweepingIdx] !== null) {
       const remTo = Math.max(0, (config.sweepTimeoutMs - (simTimeMs - fsm.blockOccupiedSince[sweepingIdx])) / 1000);
-      bannerTxt.textContent = `🟡 BLOK-VOOR-BLOK HERSTEL: Veegtrein in Blok ${sweepingIdx + 1} (timeout over ${remTo.toFixed(0)}s) • Nog op zicht: ${unkList}. Zodra Blok ${sweepingIdx + 1} verlaten is, wordt Sein ${sweepingIdx + 1} direct vrijgegeven!`;
+      bannerTxt.textContent = `🟡 BLOK-HERSTEL: Veegtrein in Blok ${sweepingIdx + 1} (timeout ${remTo.toFixed(0)}s) • Nog op zicht: ${unkList}`;
     } else {
-      bannerTxt.textContent = `🟡 BLOK-VOOR-BLOK HERSTEL (GEEL KNIPPER op ${unkList}): Rijden op zicht (max 4 km/u). Elk blok dat de trein verlaat wordt direct vrijgegeven!`;
+      bannerTxt.textContent = `🟡 BLOK-HERSTEL (GEEL KNIPPER op ${unkList}): Rijden op zicht (max 4 km/u) — blokken worden per stuk vrijgegeven.`;
     }
-    bannerBtn.style.display = 'inline-flex';
+    bannerBtn.style.visibility = 'visible';
   } else if (fsm.blockLongWarn.some(Boolean) || nodes.some(n => n.isStuckWarn)) {
     pill.className = 'status-pill status-warn';
     pillTxt.textContent = 'NORMAAL • LANGDURIG BEZET';
-    banner.className = 'alert-banner';
+    banner.className = 'alert-banner banner-warn';
+    bannerTxt.textContent = '⚠️ Een blok of sensor is langdurig bezet (stilstaande trein bij Water/Kolen of blokkade) — sein blijft veilig ROOD.';
+    bannerBtn.style.visibility = 'hidden';
   } else {
     pill.className = 'status-pill status-normal';
     pillTxt.textContent = 'NORMAAL BEDRIJF (FAIL-SAFE)';
-    banner.className = 'alert-banner';
+    banner.className = 'alert-banner banner-normal';
+    bannerTxt.textContent = '🟢 NORMAAL BEDRIJF — Alle 4 ESP32 nodes online & fail-safe blokbeveiliging actief (vaste opstelling B1=25m • B2=28m • B3=23m).';
+    bannerBtn.style.visibility = 'hidden';
   }
+  bannerTxt.title = bannerTxt.textContent;
 }
 
 // ============================================================================
