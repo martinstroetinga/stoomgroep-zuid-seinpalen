@@ -1,0 +1,3755 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b111b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Stoomgroep Zuid Breda — Seinhuis Spel (350m Hogebaan)</title>
+<style>
+  :root {
+    --bg: #0b111b;
+    --bg-elev: #111a28;
+    --bg-card: #162235;
+    --bg-card-hover: #1d2d46;
+    --border: #253652;
+    --border-bright: #365078;
+    --text: #e8eef7;
+    --text-dim: #92a8c6;
+    --text-muted: #607796;
+    --red: #ff3344;
+    --red-dim: #4a1520;
+    --yellow: #ffbe0b;
+    --yellow-dim: #4a3910;
+    --green: #10e86b;
+    --green-dim: #0d3d25;
+    --blue: #38bdf8;
+    --water: #38bdf8;
+    --coal: #fb923c;
+    --brass: #f59e0b;
+    --mono: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: linear-gradient(180deg, #142134 0%, #0e1726 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #0f172a;
+    border: 1.5px solid rgba(254, 240, 138, 0.55);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.45);
+    flex-shrink: 0;
+  }
+  .brand-badge img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .brand h1 {
+    font-size: 15.5px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: 0.2px;
+  }
+  .brand p {
+    font-size: 11.5px;
+    color: var(--text-dim);
+  }
+
+  /* HUD Stats */
+  .hud-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .hud-pill {
+    background: #0a1019;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 68px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hud-pill .lbl {
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+  .hud-pill .val {
+    font-size: 15px;
+    font-weight: 800;
+    font-family: var(--mono);
+    color: #fff;
+    line-height: 1.2;
+  }
+  .hud-pill.score .val { color: var(--green); transition: transform 0.16s ease, color 0.16s ease; }
+  .hud-pill.score.pop { border-color: var(--green); box-shadow: 0 0 14px rgba(16,232,107,0.45); }
+  .hud-pill.score.pop .val { transform: scale(1.16); color: #bbf7d0; }
+  .hud-pill.level .val { color: #fde047; }
+  .hud-pill.best { cursor: pointer; transition: border-color 0.14s, transform 0.12s; }
+  .hud-pill.best:hover { border-color: var(--yellow); transform: translateY(-1px); }
+  .hud-pill.best .val { color: var(--yellow); }
+  .hud-pill.tempo .val { color: var(--blue); }
+
+  /* Naam & Highscore opslaan als afbeelding */
+  .score-export-box {
+    background: rgba(9, 16, 28, 0.82);
+    border: 1px solid var(--border-bright);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+  }
+  .score-export-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #fde68a;
+  }
+  .score-export-row {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .name-input {
+    flex: 1;
+    min-width: 140px;
+    background: #070d17;
+    border: 1.5px solid var(--border-bright);
+    border-radius: 8px;
+    color: #fff;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: var(--sans);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .name-input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px rgba(56,189,248,0.22);
+  }
+  .name-input.err {
+    border-color: var(--red);
+    box-shadow: 0 0 0 2px rgba(255,51,68,0.28);
+  }
+  .export-msg {
+    font-size: 11.5px;
+    font-weight: 700;
+    min-height: 16px;
+    color: #86efac;
+  }
+  .export-msg.warn { color: #fca5a5; }
+  .score-preview-img {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--border-bright);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+    display: block;
+  }
+
+  /* Level Progress Bar langs bovenkant kaart */
+  .level-progress-wrap {
+    background: rgba(8,13,22,0.92);
+    border-bottom: 1px solid var(--border);
+    padding: 5px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .level-progress-title {
+    font-weight: 800;
+    color: #fde68a;
+    white-space: nowrap;
+  }
+  .level-progress-track {
+    flex: 1;
+    height: 9px;
+    background: #0a1220;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .level-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #0ea5e9, #10e86b);
+    border-radius: 99px;
+    transition: width 0.2s ease-out;
+    box-shadow: 0 0 10px rgba(16,232,107,0.45);
+  }
+  .level-progress-pts {
+    font-family: var(--mono);
+    font-weight: 800;
+    color: #86efac;
+    white-space: nowrap;
+    min-width: 92px;
+    text-align: right;
+  }
+
+  /* Level selector pills op startmenu */
+  .level-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: center;
+  }
+  .level-picker-lbl {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .level-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px;
+  }
+  .lvl-pill {
+    border: 1px solid var(--border-bright);
+    background: #0b1320;
+    color: var(--text-dim);
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 800;
+    font-family: var(--mono);
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .lvl-pill:hover:not(:disabled) {
+    border-color: var(--blue);
+    color: #fff;
+  }
+  .lvl-pill.active {
+    background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
+    border-color: var(--blue);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(56,189,248,0.3);
+  }
+  .lvl-pill:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .next-lvl-preview {
+    background: rgba(13, 61, 37, 0.45);
+    border: 1px solid rgba(16, 232, 107, 0.45);
+    border-radius: 11px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: #d1fae5;
+    line-height: 1.45;
+  }
+  .next-lvl-preview b { color: #fff; }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    border: 1px solid var(--border-bright);
+    background: var(--bg-card);
+    color: var(--text);
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.14s;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+  .btn:hover { background: var(--bg-card-hover); border-color: #4b6fa3; }
+  .btn:active { transform: translateY(1px); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #0f8a4c, #0a6335);
+    border-color: rgba(16,232,107,0.55);
+    color: #ecfdf5;
+    box-shadow: 0 4px 16px rgba(16,232,107,0.22);
+  }
+  .btn-primary:hover { background: linear-gradient(135deg, #13a35a, #0e7841); }
+
+  .btn-brass {
+    background: linear-gradient(135deg, #92400e, #6b2e0c);
+    border-color: rgba(251,191,36,0.5);
+    color: #fef3c7;
+  }
+  .btn-brass:hover { background: linear-gradient(135deg, #b45309, #78350f); }
+
+  .btn-sm { padding: 5px 9px; font-size: 11.5px; }
+
+  /* ===== MAIN GAME LAYOUT ===== */
+  main {
+    max-width: 1420px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 12px 14px 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 12px;
+    align-items: start;
+    flex: 1;
+  }
+
+  @media (max-width: 1080px) {
+    main {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* ===== MAP STAGE ===== */
+  .stage-column {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .stage-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 10px 34px rgba(0,0,0,0.42);
+    position: relative;
+  }
+
+  .stage-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+    background: rgba(10,16,26,0.85);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .event-ticker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: #dbeafe;
+    min-width: 0;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .event-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    flex-shrink: 0;
+  }
+  .event-dot.warn { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); animation: pulse 0.8s infinite; }
+  .event-dot.danger { background: var(--red); box-shadow: 0 0 10px var(--red); animation: pulse 0.45s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.8); }
+  }
+
+  .next-train-badge {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #fde68a;
+    background: rgba(120,53,15,0.42);
+    border: 1px solid rgba(251,191,36,0.4);
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stage-wrap {
+    position: relative;
+    background: #dbe8d0;
+    overflow: hidden;
+  }
+
+  #gameSvg {
+    width: 100%;
+    height: auto;
+    display: block;
+    max-height: calc(100vh - 220px);
+    touch-action: manipulation;
+  }
+
+  .clickable-svg {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .clickable-svg:hover {
+    filter: brightness(1.13);
+  }
+
+  /* ===== SEINHUIS LEVER PANEL (6 BIG BUTTONS UNDER MAP) ===== */
+  .lever-bar {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .lever-bar-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    font-weight: 700;
+  }
+  .lever-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+  }
+  @media (max-width: 820px) {
+    .lever-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  @media (max-width: 480px) {
+    .lever-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .lever-btn {
+    border: 2px solid #166534;
+    background: linear-gradient(180deg, #103a24 0%, #0a2517 100%);
+    color: #dcfce7;
+    border-radius: 10px;
+    padding: 8px 6px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    transition: all 0.12s;
+    position: relative;
+    touch-action: manipulation;
+  }
+  .lever-btn:hover { filter: brightness(1.16); transform: translateY(-1px); }
+  .lever-btn:active { transform: translateY(1px); }
+  .lever-btn.is-red {
+    border-color: #dc2626;
+    background: linear-gradient(180deg, #5c141c 0%, #380b11 100%);
+    color: #fee2e2;
+    box-shadow: 0 0 14px rgba(255,51,68,0.28);
+  }
+  .lever-btn.is-station {
+    box-shadow: inset 0 0 0 1px rgba(56,189,248,0.45);
+  }
+  .lever-btn .lv-top {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .lever-btn .lv-key {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(0,0,0,0.45);
+    color: #cbd5e1;
+  }
+  .lever-btn .lv-lamp {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+  }
+  .lever-btn.is-red .lv-lamp {
+    background: var(--red);
+    box-shadow: 0 0 9px var(--red);
+  }
+  .lever-btn .lv-name {
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.15;
+  }
+  .lever-btn .lv-state {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 800;
+    opacity: 0.92;
+  }
+
+  /* ===== RIGHT SIDEBAR: LOCOMOTIVES & TIPS ===== */
+  .side-panel {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .side-head {
+    padding: 10px 13px;
+    background: rgba(10,16,26,0.75);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .side-body {
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .loco-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .loco-card.warn { border-color: var(--yellow); }
+  .loco-card.crit {
+    border-color: var(--red);
+    background: rgba(127,29,29,0.28);
+  }
+  .loco-card.refill {
+    border-color: var(--blue);
+    background: rgba(14,58,89,0.34);
+  }
+  .loco-card.stalled {
+    border-color: var(--coal);
+    background: rgba(124,45,18,0.4);
+  }
+
+  .loco-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .loco-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 800;
+  }
+  .loco-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .loco-status {
+    font-size: 10.5px;
+    font-family: var(--mono);
+    color: var(--text-dim);
+    text-align: right;
+  }
+
+  .meter-row {
+    display: grid;
+    grid-template-columns: 16px 1fr 34px;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-family: var(--mono);
+  }
+  .meter-track {
+    height: 7px;
+    background: #09101a;
+    border-radius: 99px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .meter-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.08s linear;
+  }
+  .meter-fill.water { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+  .meter-fill.coal  { background: linear-gradient(90deg, #ea580c, #fbbf24); }
+  .meter-fill.low   { background: linear-gradient(90deg, #dc2626, #ff4d5a); }
+
+  .stoke-btn {
+    width: 100%;
+    border: 1px solid var(--coal);
+    background: linear-gradient(135deg, #c2410c, #9a3412);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 6px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    animation: pulse 0.7s infinite;
+  }
+  .stoke-btn:hover { filter: brightness(1.15); }
+
+  .mini-legend {
+    background: rgba(10,16,25,0.65);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 11.5px;
+    color: var(--text-dim);
+    line-height: 1.45;
+  }
+  .mini-legend b { color: var(--text); }
+  .mini-legend ul { padding-left: 15px; margin-top: 4px; display: flex; flex-direction: column; gap: 3px; }
+
+  /* ===== OVERLAYS (START / PAUSE / GAME OVER / RECORD) ===== */
+  .stage-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 12, 21, 0.84);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 14px;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .stage-overlay.hidden { display: none; }
+
+  .overlay-card {
+    background: linear-gradient(180deg, #16243a 0%, #0f1929 100%);
+    border: 1.5px solid var(--border-bright);
+    border-radius: 18px;
+    max-width: 520px;
+    width: 100%;
+    margin: auto;
+    padding: 20px 22px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.72);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+  .overlay-card h2 {
+    font-size: 22px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 0.2px;
+  }
+  .overlay-sub {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.45;
+  }
+
+  .rules-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    text-align: left;
+  }
+  @media (max-width: 540px) {
+    .rules-grid { grid-template-columns: 1fr; }
+  }
+  .rule-box {
+    background: rgba(9,15,24,0.72);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 9px 10px;
+    font-size: 11.5px;
+    color: var(--text-dim);
+    line-height: 1.35;
+  }
+  .rule-box .ico { font-size: 18px; margin-bottom: 3px; display: block; }
+  .rule-box b { color: #fff; display: block; margin-bottom: 2px; font-size: 12px; }
+
+  .choice-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .seg-group {
+    display: inline-flex;
+    background: #0a1019;
+    border: 1px solid var(--border-bright);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .seg-btn.active {
+    background: #1d3557;
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(56,189,248,0.5);
+  }
+
+  .score-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .score-box {
+    background: rgba(9,15,24,0.78);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 8px;
+  }
+  .score-box .k { font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+  .score-box .v { font-size: 20px; font-weight: 900; font-family: var(--mono); color: #fff; margin-top: 2px; }
+  .score-box.hi .v { color: var(--yellow); }
+  .score-box.sc .v { color: var(--green); }
+
+  .fail-reason {
+    background: rgba(127,29,29,0.45);
+    border: 1px solid rgba(255,51,68,0.55);
+    color: #fecaca;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .start-cta {
+    padding: 12px 24px;
+    font-size: 15px;
+    border-radius: 11px;
+    justify-content: center;
+  }
+
+  /* ===== MOBILE PORTRAIT OPTIMIZATION (<= 768px) ===== */
+  @media (max-width: 768px) {
+    header {
+      position: static;
+      padding: 7px 10px;
+      gap: 6px;
+    }
+    .brand { gap: 7px; }
+    .brand-badge { width: 30px; height: 30px; }
+    .brand p { display: none; }
+    .brand h1 { font-size: 13.5px; }
+
+    .header-actions { gap: 5px; }
+    .header-actions .btn-sm { padding: 6px 8px; font-size: 11px; min-height: 32px; }
+
+    .hud-strip {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+    .hud-pill { min-width: 0; padding: 3px 4px; border-radius: 8px; }
+    .hud-pill .lbl { font-size: 8.5px; letter-spacing: 0.3px; }
+    .hud-pill .val { font-size: 12.5px; }
+
+    main { padding: 6px 6px 18px; gap: 8px; }
+    .stage-column { gap: 7px; }
+    .stage-card { border-radius: 10px; }
+    .stage-topbar { padding: 5px 9px; font-size: 11px; gap: 6px; }
+    .next-train-badge { display: none; }
+    .level-progress-wrap { padding: 4px 9px; gap: 7px; font-size: 10.5px; }
+    .level-progress-pts { min-width: 70px; }
+    #gameSvg { max-height: none; }
+
+    /* Ergonomisch 4-op-4 duim-raster onder de kaart: Sein 1 (Station) extra breed! */
+    .lever-bar { padding: 7px; border-radius: 11px; gap: 5px; }
+    .lever-bar-head { display: none; }
+    .lever-grid {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .lever-btn {
+      min-height: 54px;
+      padding: 6px 4px;
+      border-radius: 10px;
+      justify-content: center;
+    }
+    .lever-btn.is-station { grid-column: span 2; }
+    .lever-btn .lv-key { display: none; }
+    .lever-btn .lv-name { font-size: 11.5px; }
+    .lever-btn .lv-state { font-size: 9.5px; }
+
+    /* Locomotieven in overzichtelijk 2-koloms raster onder de knoppen */
+    #locosList {
+      display: grid !important;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px !important;
+    }
+    .loco-card { padding: 7px 8px; gap: 4px; }
+    .loco-name { font-size: 11.5px; }
+    .loco-status { font-size: 9.5px; }
+    .stoke-btn { min-height: 36px; font-size: 11px; }
+
+    /* Overlays & formulier: voorkom iOS Safari auto-zoom (min 16px) */
+    .overlay-card { padding: 15px 14px; gap: 10px; border-radius: 14px; }
+    .overlay-card h2 { font-size: 18px; }
+    .overlay-sub { font-size: 12px; }
+    .rules-grid { grid-template-columns: 1fr; gap: 5px; }
+    .rule-box { padding: 7px 9px; font-size: 11px; line-height: 1.35; }
+    .rule-box .ico { font-size: 14px; display: inline; margin-right: 4px; }
+    .rule-box b { display: inline; margin-right: 4px; }
+    .name-input { font-size: 16px; padding: 9px 10px; min-height: 42px; }
+    .score-export-row .btn { min-height: 42px; }
+    .seg-btn { padding: 7px 9px; font-size: 11.5px; }
+    .lvl-pill { padding: 7px 10px; font-size: 12px; }
+    .start-cta { min-height: 46px; font-size: 14.5px; }
+  }
+
+  /* ===== MOBILE LANDSCAPE (TELEFOON DWARS = HANDHELD GAMEMODUS!) ===== */
+  @media (max-height: 520px) and (orientation: landscape) {
+    header {
+      position: static;
+      padding: 4px 10px;
+      gap: 6px;
+    }
+    .brand h1 { font-size: 12.5px; }
+    .brand p { display: none; }
+    .brand-badge { width: 26px; height: 26px; }
+    .hud-strip { width: auto; display: flex; gap: 5px; }
+    .hud-pill { min-width: 48px; padding: 2px 6px; }
+    .hud-pill .lbl { font-size: 8px; }
+    .hud-pill .val { font-size: 11.5px; }
+    .header-actions .btn-sm { padding: 4px 7px; font-size: 10.5px; min-height: 28px; }
+
+    main {
+      padding: 4px 8px 8px;
+      gap: 8px;
+      grid-template-columns: 1fr;
+    }
+    .stage-column {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 216px;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .stage-topbar { display: none; }
+    .level-progress-wrap { padding: 3px 8px; font-size: 10px; }
+    #gameSvg { max-height: calc(100dvh - 76px); }
+
+    .lever-bar { padding: 6px; justify-content: center; }
+    .lever-bar-head { display: none; }
+    .lever-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+    .lever-btn { min-height: 44px; padding: 4px; }
+    .lever-btn.is-station { grid-column: span 2; }
+    .lever-btn .lv-key { display: none; }
+    .lever-btn .lv-name { font-size: 10.5px; }
+    .lever-btn .lv-state { font-size: 9px; }
+
+    .overlay-card { padding: 12px 14px; gap: 8px; max-width: 540px; }
+    .rules-grid { grid-template-columns: repeat(3, 1fr); }
+    .rule-box { display: block; padding: 6px 7px; font-size: 10.5px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-badge"><img id="headerLogoImg" alt="Stoomgroep Zuid"></div>
+    <div>
+      <h1>Stoomgroep Zuid — Seinhuis Spel</h1>
+      <p>350 m Hogebaan Breda • Handmatige Blokseinen • Water &amp; Kolen Management</p>
+    </div>
+  </div>
+
+  <div class="hud-strip">
+    <div class="hud-pill level">
+      <span class="lbl">Level</span>
+      <span class="val" id="hudLevel">1</span>
+    </div>
+    <div class="hud-pill score" id="hudScorePill">
+      <span class="lbl">Totaal</span>
+      <span class="val" id="hudScore">0</span>
+    </div>
+    <div class="hud-pill">
+      <span class="lbl">Rondjes</span>
+      <span class="val" id="hudLaps">0</span>
+    </div>
+    <div class="hud-pill tempo">
+      <span class="lbl">Snelheid</span>
+      <span class="val" id="hudTempo">0.50×</span>
+    </div>
+    <div class="hud-pill best" onclick="openRecordCardModal()" title="Klik om je highscore-plaatje te bekijken of op te slaan">
+      <span class="lbl">Record 🏆</span>
+      <span class="val" id="hudBest">0</span>
+    </div>
+  </div>
+
+  <div class="header-actions">
+    <button class="btn btn-sm" id="btnSignalStyle" onclick="toggleSignalStyle()" title="Wissel tussen moderne lichtseinen en klassieke armseinen">🚦 Lichtseinen</button>
+    <button class="btn btn-sm" id="btnSound" onclick="toggleSound()" title="Geluid aan/uit">🔊 Geluid</button>
+    <button class="btn btn-sm" id="btnPause" onclick="togglePause()">⏸ Pauze</button>
+    <button class="btn btn-sm btn-brass" onclick="openStartMenu()" title="Terug naar menu / opnieuw starten">🔄 Nieuw</button>
+  </div>
+</header>
+
+<main>
+  <!-- LINKERKOLOM: BREDA BAANKAART + SEINHUIS HANDELS -->
+  <div class="stage-column">
+    <div class="stage-card">
+      <div class="stage-topbar">
+        <div class="event-ticker">
+          <span class="event-dot" id="tickerDot"></span>
+          <span id="tickerText">Klaar voor vertrek! Klik op een sein (of toets 1–7) om het op Rood of Groen te zetten.</span>
+        </div>
+        <div class="next-train-badge" id="nextTrainBadge">🚂 Loc 1 klaar op baan</div>
+      </div>
+
+      <div class="level-progress-wrap">
+        <span class="level-progress-title" id="lvlBarTitle">Level 1 — Ochtendstook</span>
+        <div class="level-progress-track">
+          <div class="level-progress-fill" id="lvlBarFill"></div>
+        </div>
+        <span class="level-progress-pts" id="lvlBarPts">0 / 500 pt</span>
+      </div>
+
+      <div class="stage-wrap">
+        <svg id="gameSvg" viewBox="0 0 1024 600" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="grassBg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#cde4b5"/>
+              <stop offset="55%" stop-color="#bedaa4"/>
+              <stop offset="100%" stop-color="#aecf93"/>
+            </linearGradient>
+            <linearGradient id="bermGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#dcf0c6"/>
+              <stop offset="100%" stop-color="#c8e1b0"/>
+            </linearGradient>
+            <linearGradient id="roofClub" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#b45338"/>
+              <stop offset="50%" stop-color="#c96547"/>
+              <stop offset="50.1%" stop-color="#963f28"/>
+              <stop offset="100%" stop-color="#7f331e"/>
+            </linearGradient>
+            <linearGradient id="roofStation" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#475569"/>
+              <stop offset="50%" stop-color="#64748b"/>
+              <stop offset="50.1%" stop-color="#334155"/>
+              <stop offset="100%" stop-color="#1e293b"/>
+            </linearGradient>
+            <linearGradient id="waterPond" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#7dd3fc"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </linearGradient>
+            <filter id="glowRed" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="3.5" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="glowGreen" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="3.5" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="130%">
+              <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.48"/>
+            </filter>
+            <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="2" dy="3" stdDeviation="2.5" flood-color="#1e3015" flood-opacity="0.32"/>
+            </filter>
+          </defs>
+
+          <!-- Eigen geïllustreerde Stoomgroep Zuid Breda parkkaart (op basis van baankaart_breda.jpg) -->
+          <g id="parkBackdropLayer"></g>
+
+          <!-- Spoorlagen (Blauwe grondbaan + Rode 350m hogebaan) -->
+          <g id="blueTrackLayer"></g>
+          <g id="trackBaseLayer"></g>
+          <g id="blockGlowLayer"></g>
+          <g id="stationZoneLayer"></g>
+          <g id="trackRailsLayer"></g>
+
+          <!-- Stopstrepen dwars over het spoor -->
+          <g id="stopBarsLayer"></g>
+
+          <!-- Treinen & stoomwolkjes rijden ONDER de Loopbrug door! -->
+          <g id="trainsLayer"></g>
+          <g id="traverseLayer"></g>
+          <g id="effectsLayer"></g>
+
+          <!-- Loopbrug met trappen & bomen-overhang BOVEN de treinen! -->
+          <g id="bridgeOverLayer"></g>
+
+          <!-- Water/kolen metertjes ONDER de seinkaarten zodat seinen ALTIJD vrij en klikbaar blijven! -->
+          <g id="trainHudLayer"></g>
+          <g id="signalsLayer"></g>
+          <g id="popupsLayer"></g>
+        </svg>
+
+        <!-- START OVERLAY -->
+        <div class="stage-overlay" id="startOverlay">
+          <div class="overlay-card">
+            <h2>🚂 Seinhuis Stoomgroep Zuid</h2>
+            <p class="overlay-sub">
+              Houd alle stoomlocomotieven veilig rijdend op de 350 m hogebaan in Breda!
+              Er komen steeds meer en snellere treinen via de Traverse de baan op.
+            </p>
+            <div class="rules-grid">
+              <div class="rule-box">
+                <span class="ico">🚦</span>
+                <b>Bedien 7 blokseinen</b>
+                Klik op een sein op de kaart, druk op de knoppen onderaan, of gebruik toets <b>1–7</b>.
+              </div>
+              <div class="rule-box">
+                <span class="ico">💧🔥</span>
+                <b>Razendsnel tanken</b>
+                Zet <b>Sein 1 (Station)</b> op <b>ROOD</b> — heel even stil staan bij het perron is al genoeg om vol te laden!
+              </div>
+              <div class="rule-box">
+                <span class="ico">💥</span>
+                <b>Pas op voor botsing!</b>
+                Treinen stoppen <b>alleen voor Rood</b>. Water op = drooggekookt! Kolen op = loc valt stil (klik om aan te stoken).
+              </div>
+            </div>
+
+            <div class="choice-row">
+              <div class="seg-group" id="diffSelector">
+                <button type="button" class="seg-btn" data-diff="easy" onclick="selectDifficulty('easy')">😌 Rustig</button>
+                <button type="button" class="seg-btn active" data-diff="normal" onclick="selectDifficulty('normal')">🚂 Normaal</button>
+                <button type="button" class="seg-btn" data-diff="hard" onclick="selectDifficulty('hard')">🔥 Spitsuur</button>
+              </div>
+              <div class="seg-group" id="styleSelector">
+                <button type="button" class="seg-btn active" data-style="light" onclick="setSignalStyle('light')">🚦 Lichtseinen</button>
+                <button type="button" class="seg-btn" data-style="arm" onclick="setSignalStyle('arm')">🚩 Armseinen</button>
+              </div>
+            </div>
+
+            <div class="level-picker">
+              <span class="level-picker-lbl" id="startLevelDesc">Startlevel kiezen (Level 1 — Ochtendstook • Rustig tempo)</span>
+              <div class="level-pills" id="levelPills"></div>
+            </div>
+
+            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+              <button class="btn btn-primary start-cta" id="btnStartMain" style="flex:1" onclick="startNewRun()">▶ Start Level 1</button>
+              <button class="btn btn-brass" id="btnMenuScoreCard" style="display:none" onclick="openRecordCardModal()">📸 Recordplaatje</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- LEVEL GEHAALD OVERLAY -->
+        <div class="stage-overlay hidden" id="levelCompleteOverlay">
+          <div class="overlay-card">
+            <h2 id="lcTitle">🎉 Level 1 Gehaald!</h2>
+            <p class="overlay-sub" id="lcSub">Mooie dienst! Alle treinen bleven veilig op stoom.</p>
+            <div class="score-summary">
+              <div class="score-box sc">
+                <div class="k">Level Score</div>
+                <div class="v" id="lcLevelScore">400</div>
+              </div>
+              <div class="score-box">
+                <div class="k">Totaalscore</div>
+                <div class="v" id="lcTotalScore">400</div>
+              </div>
+              <div class="score-box hi">
+                <div class="k">Rondjes / Tank</div>
+                <div class="v" id="lcStats">3 / 2</div>
+              </div>
+            </div>
+            <div class="next-lvl-preview" id="lcNextPreview">
+              Volgende dienst: <b>Level 2 — Zondagochtend</b><br>
+              Start weer met 1 loc (max 3 locs) • Iets vlotter tempo • Doel: 600 pt
+            </div>
+            <div class="score-export-box">
+              <div class="score-export-head">
+                <span>🏅 Highscore opslaan als plaatje</span>
+              </div>
+              <div class="score-export-row">
+                <input type="text" class="name-input" id="lcPlayerName" maxlength="24" placeholder="Vul je naam in..." oninput="syncPlayerName(this.value)">
+                <button type="button" class="btn btn-brass" onclick="exportScoreImage('lc')">📸 Opslaan</button>
+                <button type="button" class="btn share-btn-opt" style="display:none" onclick="shareScoreImage('lc')">📤 Delen</button>
+              </div>
+              <div class="export-msg" id="lcExportMsg"></div>
+            </div>
+            <button class="btn btn-primary start-cta" id="btnNextLevel" onclick="startNextLevel()">▶ Door naar Level 2</button>
+          </div>
+        </div>
+
+        <!-- PAUZE OVERLAY -->
+        <div class="stage-overlay hidden" id="pauseOverlay">
+          <div class="overlay-card" style="max-width:360px">
+            <h2>⏸ Dienst Gepauzeerd</h2>
+            <p class="overlay-sub">Alle stoomketels staan even op druk. Klaar om verder te gaan?</p>
+            <button class="btn btn-primary start-cta" onclick="togglePause()">▶ Hervat Spel</button>
+            <button class="btn" style="justify-content:center" onclick="openStartMenu()">🔄 Terug naar Startmenu</button>
+          </div>
+        </div>
+
+        <!-- RECORD PLAATJE PREVIEW OVERLAY -->
+        <div class="stage-overlay hidden" id="recordCardOverlay">
+          <div class="overlay-card" style="max-width:560px">
+            <h2>🏆 Jouw Highscore-plaatje</h2>
+            <img id="recordPreviewImg" class="score-preview-img" alt="Stoomgroep Zuid Highscore">
+            <div class="score-export-box">
+              <div class="score-export-row">
+                <input type="text" class="name-input" id="rcPlayerName" maxlength="24" placeholder="Vul je naam in..." oninput="syncPlayerName(this.value); refreshRecordPreview()">
+                <button type="button" class="btn btn-primary" onclick="exportScoreImage('rc')">📸 Opslaan als plaatje</button>
+                <button type="button" class="btn share-btn-opt" style="display:none" onclick="shareScoreImage('rc')">📤 Delen</button>
+              </div>
+              <div class="export-msg" id="rcExportMsg"></div>
+            </div>
+            <button class="btn" style="justify-content:center" onclick="closeRecordCardModal()">✕ Sluiten</button>
+          </div>
+        </div>
+
+        <!-- GAME OVER OVERLAY -->
+        <div class="stage-overlay hidden" id="gameOverOverlay">
+          <div class="overlay-card">
+            <h2 id="goTitle">💥 Level Niet Gehaald!</h2>
+            <div class="fail-reason" id="goReason">Botsing op het spoor!</div>
+            <div class="score-summary">
+              <div class="score-box sc">
+                <div class="k">Score</div>
+                <div class="v" id="goScore">0</div>
+              </div>
+              <div class="score-box">
+                <div class="k">Rondjes / Locs</div>
+                <div class="v" id="goLaps">0 / 1</div>
+              </div>
+              <div class="score-box hi">
+                <div class="k">Record 🏆</div>
+                <div class="v" id="goBest">0</div>
+              </div>
+            </div>
+            <p class="overlay-sub" id="goTip"></p>
+            <div class="score-export-box">
+              <div class="score-export-head">
+                <span>🏅 Highscore opslaan als plaatje</span>
+              </div>
+              <div class="score-export-row">
+                <input type="text" class="name-input" id="goPlayerName" maxlength="24" placeholder="Vul je naam in..." oninput="syncPlayerName(this.value)">
+                <button type="button" class="btn btn-brass" onclick="exportScoreImage('go')">📸 Opslaan</button>
+                <button type="button" class="btn share-btn-opt" style="display:none" onclick="shareScoreImage('go')">📤 Delen</button>
+              </div>
+              <div class="export-msg" id="goExportMsg"></div>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+              <button class="btn btn-primary start-cta" id="btnRetryLevel" style="flex:1" onclick="retryCurrentLevel()">🔄 Probeer Level 1 opnieuw</button>
+              <button class="btn" onclick="openStartMenu()">⚙️ Menu / Levels</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEINHUIS HANDELS (7 GROTE KNOPPEN ONDER DE KAART) -->
+    <div class="lever-bar">
+      <div class="lever-bar-head">
+        <span>🎛️ Seinhuis Bedieningspaneel (Klik of druk toets 1 t/m 7)</span>
+        <span style="color:var(--blue)">💧🔥 Station = Sein 1 op ROOD • Sein 6 vóór de Traverse!</span>
+      </div>
+      <div class="lever-grid" id="leverGrid"></div>
+    </div>
+  </div>
+
+  <!-- RECHTERKOLOM: ACTIEVE LOCOMOTIEVEN & STATIONSINFO -->
+  <aside class="side-panel">
+    <div class="side-head">
+      <span>🚂 Locomotieven op de baan</span>
+      <span id="locoCountBadge" style="font-size:11.5px;font-family:var(--mono);color:var(--blue)">0 / 6</span>
+    </div>
+    <div class="side-body">
+      <div id="locosList" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+      <div class="mini-legend">
+        <b>💡 Baanmeester-tips:</b>
+        <ul>
+          <li><b>💧 Water</b> daalt door het rijden (harder = sneller leeg). <b>0% = drooggekookt!</b></li>
+          <li><b>🔥 Kolen</b> branden altijd rustig door, ook bij stilstand. <b>0% = loc valt stil</b> — klik erop om bij te stoken!</li>
+          <li>Staat er iemand te tanken in het <b>Station (Sein 1)</b>? Houd de volgende trein dan tegen bij <b>Sein 7 (Loopbrug)</b> — en houd ruimte vrij bij <b>Sein 6</b> als er een nieuwe loc via de <b>Traverse</b> komt!</li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+// ============================================================================
+// 1. EXACT 350m BREDA RED TRACK SPLINE (uit Seinpaal_Simulator)
+// ============================================================================
+const TRACK_LENGTH_M = 350;
+
+const RED_LOOP_WAYPOINTS = [
+  [560.2, 77.1], [509.5, 76.0], [455.0, 78.5], [399.7, 81.1], [344.2, 84.0], [305.2, 94.3],
+  [278.2, 117.3], [263.2, 146.7], [260.3, 175.3], [266.8, 203.2], [282.3, 227.1], [306.8, 246.0],
+  [338.1, 255.2], [369.8, 252.1], [402.8, 236.5], [432.4, 220.7], [461.6, 212.3], [491.7, 210.5],
+  [519.8, 220.6], [543.5, 241.1], [558.1, 266.0], [562.5, 295.0], [562.5, 335.0], [562.5, 378.0],
+  [564.1, 414.2], [574.4, 444.1], [590.5, 464.5], [616.4, 481.3], [646.7, 488.1], [679.0, 483.1],
+  [706.0, 468.0], [726.6, 443.1], [735.4, 419.0], [736.5, 390.4], [732.8, 352.2], [727.1, 299.6],
+  [722.1, 250.1], [715.0, 200.1], [695.8, 164.6], [666.1, 138.1], [632.6, 115.9], [595.7, 92.0],
+];
+
+function wrapM(m) {
+  return ((m % TRACK_LENGTH_M) + TRACK_LENGTH_M) % TRACK_LENGTH_M;
+}
+function forwardDistM(fromM, toM) {
+  return wrapM(toM - fromM);
+}
+
+const LOOP_SAMPLES = [];
+let LOOP_TOTAL_PX = 0;
+(function buildClosedSpline() {
+  const N = RED_LOOP_WAYPOINTS.length;
+  const subPerSeg = 10;
+  const raw = [];
+  for (let i = 0; i < N; i++) {
+    const p0 = RED_LOOP_WAYPOINTS[(i - 1 + N) % N];
+    const p1 = RED_LOOP_WAYPOINTS[i];
+    const p2 = RED_LOOP_WAYPOINTS[(i + 1) % N];
+    const p3 = RED_LOOP_WAYPOINTS[(i + 2) % N];
+    for (let j = 0; j < subPerSeg; j++) {
+      const t = j / subPerSeg, t2 = t * t, t3 = t2 * t;
+      const x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2*p0[0] - 5*p1[0] + 4*p2[0] - p3[0]) * t2 + (-p0[0] + 3*p1[0] - 3*p2[0] + p3[0]) * t3);
+      const y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2*p0[1] - 5*p1[1] + 4*p2[1] - p3[1]) * t2 + (-p0[1] + 3*p1[1] - 3*p2[1] + p3[1]) * t3);
+      raw.push({ x, y, s: 0 });
+    }
+  }
+  let cum = 0;
+  for (let i = 0; i < raw.length; i++) {
+    raw[i].s = cum;
+    const nxt = raw[(i + 1) % raw.length];
+    cum += Math.hypot(nxt.x - raw[i].x, nxt.y - raw[i].y);
+  }
+  LOOP_TOTAL_PX = cum;
+  for (const pt of raw) LOOP_SAMPLES.push(pt);
+})();
+
+const PX_PER_M = LOOP_TOTAL_PX / TRACK_LENGTH_M;
+
+function getTrackPoint(meters) {
+  const wm = wrapM(meters);
+  const targetS = wm * PX_PER_M;
+  const n = LOOP_SAMPLES.length;
+  let lo = 0, hi = n - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (LOOP_SAMPLES[mid].s <= targetS) lo = mid;
+    else hi = mid - 1;
+  }
+  const a = LOOP_SAMPLES[lo];
+  const b = LOOP_SAMPLES[(lo + 1) % n];
+  const segLen = (lo === n - 1) ? (LOOP_TOTAL_PX - a.s) : (b.s - a.s);
+  const frac = segLen > 1e-6 ? (targetS - a.s) / segLen : 0;
+  const x = a.x + (b.x - a.x) * frac;
+  const y = a.y + (b.y - a.y) * frac;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const tx = dx / len, ty = dy / len;
+  // Buitennormaal voor lus tegen de klok in: (ty, -tx)
+  return { x, y, angle: Math.atan2(ty, tx), nx: ty, ny: -tx };
+}
+
+function buildTrackPolyline(mStart, mEnd, stepM = 1.4) {
+  const dist = (mEnd === mStart) ? TRACK_LENGTH_M : forwardDistM(mStart, mEnd);
+  const pts = [];
+  for (let d = 0; d <= dist; d += stepM) {
+    const p = getTrackPoint(mStart + d);
+    pts.push(`${p.x.toFixed(1)},${p.y.toFixed(1)}`);
+  }
+  const pEnd = getTrackPoint(mStart + dist);
+  pts.push(`${pEnd.x.toFixed(1)},${pEnd.y.toFixed(1)}`);
+  return pts.join(' ');
+}
+
+// ============================================================================
+// 2. 7 HANDMATIGE BLOKSEINEN & STATION / TRAVERSE CONFIGURATIE
+// ============================================================================
+const SIGNALS = [
+  { id: 0, key: '1', name: 'Station',      short: 'STATION 💧🔥', posM: 201, cardX: 652, cardY: 404, isStation: true },
+  { id: 1, key: '2', name: 'Zuidbocht',    short: 'ZUIDBOCHT',    posM: 256, cardX: 836, cardY: 466, isStation: false },
+  { id: 2, key: '3', name: 'Clubhuis',     short: 'CLUBHUIS',     posM: 314, cardX: 636, cardY: 192, isStation: false },
+  { id: 3, key: '4', name: 'Noordbaan',    short: 'NOORDBAAN',    posM: 18,  cardX: 488, cardY: 130, isStation: false },
+  { id: 4, key: '5', name: 'Blinde Bocht', short: 'BLINDE BOCHT', posM: 84,  cardX: 152, cardY: 196, isStation: false },
+  { id: 5, key: '6', name: 'Traverse',     short: 'TRAVERSE',     posM: 123, cardX: 316, cardY: 334, isStation: false },
+  { id: 6, key: '7', name: 'Loopbrug',     short: 'LOOPBRUG',     posM: 174, cardX: 460, cardY: 336, isStation: false },
+];
+
+// Station water & kolen perron (m=178..203 vlak vóór Sein 1, exact naast Station 3 op de kaart!)
+const STATION_START_M = 178;
+const STATION_END_M   = 202;
+const STATION_LAP_M   = 194; // Midden langs het perron: elk voltooid rondje van elke loc geeft +100 pt!
+
+// Officieel Stoomgroep Zuid N.V.M. clublogo (ingebed als data-URI zodat alles 1 los HTML-bestand blijft)
+const SGZ_LOGO_DATA_URI = 'data:image/png;base64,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';
+
+// Opstelsporen rond de draaischijf (5) bij (393, 182): vaste hoeken voor wachtende locs (#2..#6)
+const TURNTABLE_X = 393;
+const TURNTABLE_Y = 182;
+const PARKING_SPOKE_ANGLES = [-108, -62, 74, 120, -145]; // 5 opstelsporen (6e lange spoor op 163° blijft vrij voor timer)
+
+// Traverse invoegpunt (vanaf Draaischijf 5 / Traverse 4 de rode baan op bij m=139!)
+const TRAVERSE_MERGE_M = 139;
+const TRAVERSE_PATH = [
+  { x: 393, y: 182 }, // Draaischijf (5)
+  { x: 414, y: 198 },
+  { x: 436, y: 211 }, // Traverse (4)
+  { x: 452, y: 212 },
+  { x: 464, y: 212 }, // Aansluiting rode baan (m=139)
+];
+
+// Echte locomotieven van Stoomgroep Zuid (elk met eigen karakter, kleur, samenstelling & tempo!)
+const LOCO_ROSTER = [
+  {
+    name: 'Baureihe 80',
+    color: '#dc2626',   // DRG Rood/Zwart
+    baseSpeedMps: 16.5,
+    scaleKmh: 8.0,
+    waterRate: 1.55,
+    coalRate:  1.15,
+    cars: [
+      { type: 'loco',   len: 2.5, gap: 0.45 },
+      { type: 'wagon',  len: 2.3, gap: 0.48 },
+      { type: 'wagon',  len: 2.3, gap: 0 },
+    ],
+  },
+  {
+    name: 'Pruisische P8',
+    color: '#0284c7',   // Pruisisch Staalblauw
+    baseSpeedMps: 19.2,
+    scaleKmh: 9.3,
+    waterRate: 1.95,
+    coalRate:  1.32,
+    cars: [
+      { type: 'loco',   len: 2.6, gap: 0.42 },
+      { type: 'tender', len: 1.7, gap: 0.48 },
+      { type: 'wagon',  len: 2.3, gap: 0 },
+    ],
+  },
+  {
+    name: 'City of Truro',
+    color: '#16a34a',   // GWR Groen — beroemde snelloper!
+    baseSpeedMps: 21.0,
+    scaleKmh: 10.2,
+    waterRate: 2.10,
+    coalRate:  1.40,
+    cars: [
+      { type: 'loco',   len: 2.6, gap: 0.42 },
+      { type: 'tender', len: 1.7, gap: 0.48 },
+      { type: 'wagon',  len: 2.3, gap: 0.48 },
+      { type: 'wagon',  len: 2.3, gap: 0 },
+    ],
+  },
+  {
+    name: 'GWR 1451',
+    color: '#eab308',   // GWR Goud/Oker — compacte 0-4-2 tankloc
+    baseSpeedMps: 17.8,
+    scaleKmh: 8.6,
+    waterRate: 1.85,
+    coalRate:  1.25,
+    cars: [
+      { type: 'loco',   len: 2.3, gap: 0.42 },
+      { type: 'wagon',  len: 2.2, gap: 0 },
+    ],
+  },
+  {
+    name: 'Baureihe 23',
+    color: '#9333ea',   // Koningspaars — imposante lange personentrein!
+    baseSpeedMps: 15.2,
+    scaleKmh: 7.4,
+    waterRate: 1.50,
+    coalRate:  1.08,
+    cars: [
+      { type: 'loco',   len: 2.7, gap: 0.45 },
+      { type: 'tender', len: 1.7, gap: 0.48 },
+      { type: 'wagon',  len: 2.3, gap: 0.48 },
+      { type: 'wagon',  len: 2.3, gap: 0.48 },
+      { type: 'wagon',  len: 2.3, gap: 0 },
+    ],
+  },
+  {
+    name: 'Leeuwenhoek',
+    color: '#ea580c',   // Nederlands Oranje — snelle krachtpatser!
+    baseSpeedMps: 22.4,
+    scaleKmh: 10.9,
+    waterRate: 2.28,
+    coalRate:  1.48,
+    cars: [
+      { type: 'loco',   len: 2.4, gap: 0.40 },
+      { type: 'tender', len: 1.6, gap: 0 },
+    ],
+  },
+];
+
+const DIFFICULTIES = {
+  easy: {
+    label: 'Rustig',
+    speedScale: 0.86,
+    drainScale: 0.82,
+    refillPerSec: 185, // Heel even stilstaan = direct vol!
+  },
+  normal: {
+    label: 'Normaal',
+    speedScale: 1.0,
+    drainScale: 1.0,
+    refillPerSec: 170, // ~0.55 sec van bijna leeg naar 100%!
+  },
+  hard: {
+    label: 'Spitsuur',
+    speedScale: 1.15,
+    drainScale: 1.16,
+    refillPerSec: 160,
+  },
+};
+
+// Level-opbouw: +100 pt per voltooid rondje per loc (+50 tankbonus in Station)
+// Level 1 is lekker rustig; Level 5-6 komt overeen met het pittige tempo!
+const LEVEL_DEFS = [
+  { level: 1, title: 'Ochtendstook',        speedMult: 0.48, drainMult: 0.54, maxLocos: 2, spawnTimes: [30],                  targetScore: 400  },
+  { level: 2, title: 'Zondagochtend',       speedMult: 0.58, drainMult: 0.64, maxLocos: 3, spawnTimes: [26, 60],              targetScore: 600  },
+  { level: 3, title: 'Koffietijd Clubhuis', speedMult: 0.68, drainMult: 0.74, maxLocos: 3, spawnTimes: [23, 52],              targetScore: 800  },
+  { level: 4, title: 'Drukke Middag',       speedMult: 0.80, drainMult: 0.84, maxLocos: 4, spawnTimes: [20, 46, 76],          targetScore: 1000 },
+  { level: 5, title: 'Publieksdag',         speedMult: 0.92, drainMult: 0.94, maxLocos: 5, spawnTimes: [18, 42, 68, 98],      targetScore: 1300 },
+  { level: 6, title: 'Zomer-Spitsuur',      speedMult: 1.04, drainMult: 1.04, maxLocos: 6, spawnTimes: [16, 38, 62, 88, 118], targetScore: 1600 },
+  { level: 7, title: 'Stoomfestival Breda', speedMult: 1.16, drainMult: 1.14, maxLocos: 6, spawnTimes: [14, 34, 56, 80, 106], targetScore: 2000 },
+];
+
+function getLevelDef(lvlNum) {
+  if (lvlNum <= LEVEL_DEFS.length) return LEVEL_DEFS[lvlNum - 1];
+  const extra = lvlNum - LEVEL_DEFS.length;
+  return {
+    level: lvlNum,
+    title: `Meester-Baanmeester ${extra}`,
+    speedMult: +(1.26 + (extra - 1) * 0.08).toFixed(2),
+    drainMult: +(1.20 + (extra - 1) * 0.06).toFixed(2),
+    maxLocos: 6,
+    spawnTimes: [13, 30, 50, 72, 96],
+    targetScore: 2400 + (extra - 1) * 400,
+  };
+}
+
+// ============================================================================
+// 3. WEB AUDIO SYNTHESIZER (Geen externe geluidsbestanden nodig!)
+// ============================================================================
+let audioCtx = null;
+let soundEnabled = true;
+
+function ensureAudio() {
+  if (!soundEnabled) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function playTone(freq, dur, type = 'sine', vol = 0.08, delay = 0, endFreq = null) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const t = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.linearRampToValueAtTime(vol, t + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + dur + 0.02);
+}
+
+function sfxSignalClick(toRed) {
+  // Mechanische klik-klak van het seinhuis!
+  if (signalStyle === 'arm') {
+    playTone(toRed ? 240 : 320, 0.08, 'triangle', 0.09, 0, toRed ? 140 : 420);
+    playTone(toRed ? 170 : 520, 0.06, 'square', 0.035, 0.06);
+  } else {
+    playTone(toRed ? 390 : 580, 0.065, 'sine', 0.075);
+  }
+}
+
+function sfxWhistle() {
+  // Klassieke tweetonige stoomfluit
+  playTone(620, 0.28, 'triangle', 0.055, 0, 635);
+  playTone(780, 0.28, 'sine', 0.045, 0, 795);
+  playTone(620, 0.22, 'triangle', 0.045, 0.32, 610);
+  playTone(780, 0.22, 'sine', 0.035, 0.32, 770);
+}
+
+function sfxStationBell() {
+  // Heldere stationsbel als water & kolen 100% vol zijn!
+  playTone(1046, 0.22, 'sine', 0.075, 0);
+  playTone(1318, 0.32, 'sine', 0.07, 0.11);
+}
+
+function sfxLapPoint() {
+  playTone(587, 0.09, 'sine', 0.04, 0);
+  playTone(880, 0.14, 'sine', 0.045, 0.07);
+}
+
+function sfxWarnBeep() {
+  playTone(520, 0.09, 'sawtooth', 0.032, 0);
+  playTone(440, 0.09, 'sawtooth', 0.032, 0.11);
+}
+
+function sfxStoke() {
+  playTone(190, 0.08, 'triangle', 0.08, 0, 340);
+}
+
+function sfxCrash() {
+  playTone(140, 0.45, 'sawtooth', 0.12, 0, 42);
+  playTone(95, 0.55, 'square', 0.09, 0.04, 30);
+}
+
+function sfxLevelComplete() {
+  // Vrolijke overwinningsfanfare + stationsbel!
+  playTone(523, 0.14, 'triangle', 0.08, 0.00);
+  playTone(659, 0.14, 'triangle', 0.08, 0.11);
+  playTone(784, 0.16, 'triangle', 0.085, 0.22);
+  playTone(1046, 0.36, 'sine', 0.095, 0.34);
+  playTone(1318, 0.38, 'sine', 0.06, 0.40);
+}
+
+// ============================================================================
+// 4. GAME STATE
+// ============================================================================
+const STORAGE_KEY = 'sgz_seinhuis_highscore_v1';
+const STORAGE_LVL_KEY = 'sgz_seinhuis_maxlvl_v1';
+const STORAGE_NAME_KEY = 'sgz_seinhuis_name_v1';
+const STORAGE_META_KEY = 'sgz_seinhuis_bestmeta_v1';
+
+let difficultyKey = 'normal';
+let signalStyle = 'light'; // 'light' | 'arm'
+let bestScore = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10) || 0;
+let maxUnlockedLevel = Math.max(1, parseInt(localStorage.getItem(STORAGE_LVL_KEY) || '1', 10) || 1);
+let playerName = (localStorage.getItem(STORAGE_NAME_KEY) || '').trim();
+let bestMeta = { level: maxUnlockedLevel, laps: 0, diff: 'Normaal', style: 'Lichtseinen' };
+try {
+  const savedMeta = JSON.parse(localStorage.getItem(STORAGE_META_KEY) || 'null');
+  if (savedMeta && typeof savedMeta === 'object') bestMeta = { ...bestMeta, ...savedMeta };
+} catch {}
+let selectedStartLevel = 1;
+
+// Preload logo in Image object voor haarscherpe Canvas export
+const logoImageObj = new Image();
+logoImageObj.src = SGZ_LOGO_DATA_URI;
+
+const game = {
+  phase: 'MENU', // 'MENU' | 'PLAYING' | 'PAUSED' | 'LEVEL_COMPLETE' | 'GAMEOVER'
+  level: 1,
+  elapsedSec: 0,
+  score: 0,
+  scoreAtLevelStart: 0,
+  levelScore: 0,
+  laps: 0,
+  levelLaps: 0,
+  refillsDone: 0,
+  levelRefills: 0,
+  tempo: 0.48,
+  nextRosterIdx: 1,
+  pendingSpawn: null, // { rosterIdx, countdownSec, totalWaitSec, mergeProgress, waitingClear, whistlePlayed }
+  lastSpawnAtSec: 0,
+  signals: SIGNALS.map(s => ({
+    ...s,
+    isRed: false,
+    armAngle: 45, // 45 = VRIJ omhoog, 0 = HORIZONTAAL STOP
+  })),
+  trains: [],
+  steamPuffs: [],
+  popups: [], // Floating "+100" / "VOL!" labels
+  bursts: [], // Sparks / crash rings
+  lastWarnSfxSec: -10,
+  flashPhase: false,
+  tickerMsg: '',
+  tickerLevel: 'ok',
+};
+
+function getTrainLength(tr) {
+  return tr.cars.reduce((sum, c) => sum + c.len + c.gap, 0);
+}
+
+function getTrainTailPos(tr) {
+  return wrapM(tr.headPos - getTrainLength(tr));
+}
+
+function getTrainCarIntervals(tr) {
+  const list = [];
+  let cursor = tr.headPos;
+  for (const c of tr.cars) {
+    const head = wrapM(cursor);
+    const tail = wrapM(cursor - c.len);
+    const mid  = wrapM(cursor - c.len / 2);
+    list.push({ type: c.type, head, tail, mid, len: c.len });
+    cursor -= (c.len + c.gap);
+  }
+  return list;
+}
+
+function spawnTrainFromRoster(rosterIdx, startPosM) {
+  const spec = LOCO_ROSTER[rosterIdx % LOCO_ROSTER.length];
+  const id = rosterIdx + 1;
+  const tr = {
+    id,
+    name: spec.name,
+    color: spec.color,
+    cars: spec.cars.map(c => ({ ...c })),
+    baseSpeedMps: spec.baseSpeedMps,
+    scaleKmh: spec.scaleKmh,
+    waterRate: spec.waterRate,
+    coalRate: spec.coalRate,
+    headPos: wrapM(startPosM),
+    speedMps: spec.baseSpeedMps * Math.max(0.35, game.tempo) * 0.45,
+    water: 100,
+    coal: 100,
+    refilling: false,
+    fullBellRung: false,
+    stalled: false,
+    stokeClicks: 0,
+    stoppedAtSignal: -1,
+    invulnSec: 1.5, // Korte bescherming direct na invoegen
+    dangerNear: false,
+    laps: 0,
+    distSinceLap: 140, // Eerste loc start bij station en moet volledige ronde (350m) maken; Traverse-locs ook >220m
+    brakingForSignal: -1,
+    steamTimer: 0,
+  };
+  game.trains.push(tr);
+  return tr;
+}
+
+function addPopup(x, y, text, color = '#86efac', big = false) {
+  game.popups.push({ x, y, text, color, big, life: big ? 1.75 : 1.35, maxLife: big ? 1.75 : 1.35 });
+}
+
+let scorePopTimer = null;
+function flashScorePill() {
+  const el = document.getElementById('hudScorePill');
+  if (!el) return;
+  el.classList.add('pop');
+  clearTimeout(scorePopTimer);
+  scorePopTimer = setTimeout(() => el.classList.remove('pop'), 320);
+}
+
+function addBurst(x, y, color = '#ff3344', count = 14) {
+  for (let i = 0; i < count; i++) {
+    const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+    const spd = 28 + Math.random() * 68;
+    game.bursts.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      r: 2.5 + Math.random() * 3.5,
+      color,
+      life: 0.75 + Math.random() * 0.35,
+      maxLife: 1.0,
+    });
+  }
+}
+
+function setTicker(msg, level = 'ok') {
+  game.tickerMsg = msg;
+  game.tickerLevel = level;
+  const txt = document.getElementById('tickerText');
+  const dot = document.getElementById('tickerDot');
+  if (txt) txt.textContent = msg;
+  if (dot) {
+    dot.className = 'event-dot' + (level === 'danger' ? ' danger' : level === 'warn' ? ' warn' : '');
+  }
+}
+
+// ============================================================================
+// 5. CONTROLS: SEINEN SCHAKELEN, AANSTOKEN, MENU, TOETSENBORD
+// ============================================================================
+function toggleSignal(idx) {
+  if (game.phase !== 'PLAYING') return;
+  const sig = game.signals[idx];
+  if (!sig) return;
+  sig.isRed = !sig.isRed;
+  sfxSignalClick(sig.isRed);
+  renderLeversPanel();
+
+  if (sig.isStation && sig.isRed) {
+    setTicker('Sein 1 (Station) op ROOD — aankomende trein stopt bij water & kolen!', 'ok');
+  } else if (sig.isStation && !sig.isRed) {
+    setTicker('Sein 1 (Station) op GROEN — trein mag vertrekken!', 'ok');
+  }
+}
+
+function stokeTrain(trainId) {
+  if (game.phase !== 'PLAYING') return;
+  const tr = game.trains.find(t => t.id === trainId);
+  if (!tr || !tr.stalled) return;
+  tr.coal = Math.min(100, tr.coal + 10);
+  tr.stokeClicks++;
+  sfxStoke();
+  const p = getTrackPoint(tr.headPos);
+  addPopup(p.x, p.y - 16, '🔥 +10%', '#fb923c');
+  if (tr.coal >= 25) {
+    tr.stalled = false;
+    tr.stokeClicks = 0;
+    sfxWhistle();
+    addPopup(p.x, p.y - 28, '🚂 Vuur aan! Naar Station!', '#fde047');
+    setTicker(`Loc #${tr.id} (${tr.name}) rijdt weer! Stuur hem snel naar het Station voor kolen!`, 'warn');
+  }
+  renderLocosPanel();
+}
+
+function selectDifficulty(diff) {
+  difficultyKey = diff;
+  document.querySelectorAll('#diffSelector .seg-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.diff === diff);
+  });
+  renderLevelPicker();
+}
+
+function selectStartLevel(lvlNum) {
+  if (lvlNum > maxUnlockedLevel) return;
+  selectedStartLevel = lvlNum;
+  renderLevelPicker();
+}
+
+function renderLevelPicker() {
+  const pillsBox = document.getElementById('levelPills');
+  const desc = document.getElementById('startLevelDesc');
+  const btn = document.getElementById('btnStartMain');
+  const shownMax = Math.max(7, maxUnlockedLevel);
+  if (selectedStartLevel > maxUnlockedLevel) selectedStartLevel = maxUnlockedLevel;
+
+  if (pillsBox) {
+    let html = '';
+    for (let l = 1; l <= shownMax; l++) {
+      const unlocked = l <= maxUnlockedLevel;
+      const active = l === selectedStartLevel;
+      html += `<button type="button" class="lvl-pill ${active ? 'active' : ''}" ${unlocked ? '' : 'disabled'}
+                       onclick="selectStartLevel(${l})" title="${unlocked ? getLevelDef(l).title : 'Haal eerst het vorige level!'}">
+                 ${unlocked ? `Lvl ${l}` : `🔒 ${l}`}
+               </button>`;
+    }
+    pillsBox.innerHTML = html;
+  }
+
+  const def = getLevelDef(selectedStartLevel);
+  const effSpd = (def.speedMult * DIFFICULTIES[difficultyKey].speedScale).toFixed(2);
+  if (desc) {
+    desc.textContent = `Level ${def.level} — ${def.title} • Max ${def.maxLocos} locs • Snelheid ${effSpd}× • Doel: ${def.targetScore} pt`;
+  }
+  if (btn) {
+    btn.textContent = `▶ Start Level ${def.level} (${def.title})`;
+  }
+  const recBtn = document.getElementById('btnMenuScoreCard');
+  if (recBtn) recBtn.style.display = bestScore > 0 ? 'inline-flex' : 'none';
+  if (game.phase === 'MENU') {
+    game.level = def.level;
+    game.tempo = def.speedMult * DIFFICULTIES[difficultyKey].speedScale;
+    game.levelScore = 0;
+    updateHudNumbers();
+  }
+}
+
+function setSignalStyle(style) {
+  signalStyle = style;
+  document.querySelectorAll('#styleSelector .seg-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.style === style);
+  });
+  const btn = document.getElementById('btnSignalStyle');
+  if (btn) btn.textContent = signalStyle === 'arm' ? '🚩 Armseinen' : '🚦 Lichtseinen';
+  buildSignalsSvg();
+  renderSvgDynamic();
+}
+
+function toggleSignalStyle() {
+  setSignalStyle(signalStyle === 'light' ? 'arm' : 'light');
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  const btn = document.getElementById('btnSound');
+  if (btn) btn.textContent = soundEnabled ? '🔊 Geluid' : '🔇 Stil';
+  if (soundEnabled) ensureAudio();
+}
+
+function togglePause() {
+  if (game.phase === 'PLAYING') {
+    game.phase = 'PAUSED';
+    document.getElementById('pauseOverlay').classList.remove('hidden');
+    document.getElementById('btnPause').textContent = '▶ Hervat';
+  } else if (game.phase === 'PAUSED') {
+    game.phase = 'PLAYING';
+    document.getElementById('pauseOverlay').classList.add('hidden');
+    document.getElementById('btnPause').textContent = '⏸ Pauze';
+  }
+}
+
+function openStartMenu() {
+  game.phase = 'MENU';
+  game.trains = [];
+  game.pendingSpawn = null;
+  game.popups = [];
+  game.bursts = [];
+  for (const s of game.signals) { s.isRed = false; s.armAngle = 45; }
+  document.getElementById('startOverlay').classList.remove('hidden');
+  document.getElementById('pauseOverlay').classList.add('hidden');
+  document.getElementById('levelCompleteOverlay').classList.add('hidden');
+  document.getElementById('gameOverOverlay').classList.add('hidden');
+  document.getElementById('recordCardOverlay').classList.add('hidden');
+  document.getElementById('btnPause').textContent = '⏸ Pauze';
+  renderLevelPicker();
+  renderLeversPanel();
+  renderLocosPanel();
+}
+
+function saveBestRecordIfHigher(scoreVal, lvlVal, lapsVal) {
+  const sc = Math.floor(scoreVal);
+  if (sc > bestScore) {
+    bestScore = sc;
+    bestMeta = {
+      level: lvlVal,
+      laps: lapsVal,
+      diff: DIFFICULTIES[difficultyKey].label,
+      style: signalStyle === 'arm' ? 'Armseinen' : 'Lichtseinen',
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, String(bestScore));
+      localStorage.setItem(STORAGE_META_KEY, JSON.stringify(bestMeta));
+    } catch {}
+    return true;
+  }
+  return false;
+}
+
+function startNewRun() {
+  game.score = 0;
+  game.laps = 0;
+  game.refillsDone = 0;
+  startLevel(selectedStartLevel);
+}
+
+function startNextLevel() {
+  startLevel(game.level + 1);
+}
+
+function retryCurrentLevel() {
+  // Herstel totaalscore naar het begin van dit level zodat je eerlijk opnieuw kunt proberen
+  game.score = game.scoreAtLevelStart;
+  startLevel(game.level);
+}
+
+function startLevel(lvlNum) {
+  ensureAudio();
+  const diff = DIFFICULTIES[difficultyKey];
+  const lvl = getLevelDef(lvlNum);
+
+  game.level = lvlNum;
+  game.phase = 'PLAYING';
+  game.elapsedSec = 0;
+  game.scoreAtLevelStart = Math.floor(game.score);
+  game.levelScore = 0;
+  game.levelLaps = 0;
+  game.levelRefills = 0;
+  game.tempo = lvl.speedMult * diff.speedScale;
+  game.nextRosterIdx = 1;
+  game.pendingSpawn = null;
+  game.lastSpawnAtSec = 0;
+  game.trains = [];
+  game.steamPuffs = [];
+  game.popups = [];
+  game.bursts = [];
+  game.lastWarnSfxSec = -10;
+
+  for (const s of game.signals) {
+    s.isRed = false;
+    s.armAngle = 45;
+  }
+
+  // Elk level start fris met 1 locomotief die net het Station uitrijdt op alles Groen!
+  const first = spawnTrainFromRoster(0, STATION_END_M + 4);
+  first.distSinceLap = 0;
+  sfxWhistle();
+
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('pauseOverlay').classList.add('hidden');
+  document.getElementById('levelCompleteOverlay').classList.add('hidden');
+  document.getElementById('gameOverOverlay').classList.add('hidden');
+  document.getElementById('recordCardOverlay').classList.add('hidden');
+  document.getElementById('btnPause').textContent = '⏸ Pauze';
+
+  setTicker(`Level ${lvl.level} (${lvl.title}) gestart! Haal ${lvl.targetScore} punten — zet Sein 1 op ROOD om te tanken.`, 'ok');
+  updateHudNumbers();
+  renderLeversPanel();
+  renderLocosPanel();
+  renderSvgDynamic();
+}
+
+function addScore(pts) {
+  game.score += pts;
+  game.levelScore += pts;
+}
+
+function completeCurrentLevel() {
+  const lvl = getLevelDef(game.level);
+  const nextLvl = getLevelDef(game.level + 1);
+  game.phase = 'LEVEL_COMPLETE';
+  sfxLevelComplete();
+
+  const totalSc = Math.floor(game.score);
+  saveBestRecordIfHigher(totalSc, game.level, game.laps);
+  if (game.level + 1 > maxUnlockedLevel) {
+    maxUnlockedLevel = game.level + 1;
+    selectedStartLevel = maxUnlockedLevel;
+    try { localStorage.setItem(STORAGE_LVL_KEY, String(maxUnlockedLevel)); } catch {}
+  }
+
+  const nextEffSpd = (nextLvl.speedMult * DIFFICULTIES[difficultyKey].speedScale).toFixed(2);
+  document.getElementById('lcTitle').textContent = `🎉 Level ${lvl.level} Gehaald!`;
+  document.getElementById('lcSub').textContent = `"${lvl.title}" uitstekend gedraaid — alle stoomketels veilig op druk!`;
+  document.getElementById('lcLevelScore').textContent = Math.floor(game.levelScore);
+  document.getElementById('lcTotalScore').textContent = totalSc;
+  document.getElementById('lcStats').textContent = `${game.levelLaps} / ${game.levelRefills}`;
+  document.getElementById('lcNextPreview').innerHTML =
+    `Volgende dienst: <b>Level ${nextLvl.level} — ${nextLvl.title}</b><br>` +
+    `Start weer met 1 loc (max ${nextLvl.maxLocos} locs) • Snelheid ${nextEffSpd}× • Doel: <b>${nextLvl.targetScore} pt</b>`;
+  document.getElementById('btnNextLevel').textContent = `▶ Door naar Level ${nextLvl.level}`;
+  syncPlayerNameInputs();
+  setExportMsg('lc', '');
+  document.getElementById('levelCompleteOverlay').classList.remove('hidden');
+
+  setTicker(`🎉 Level ${lvl.level} (${lvl.title}) gehaald! Klaar voor Level ${nextLvl.level}?`, 'ok');
+  updateHudNumbers();
+}
+
+function triggerIncident(type, title, reason, tip, impactPosM) {
+  sfxCrash();
+  const p = getTrackPoint(impactPosM);
+  addBurst(p.x, p.y, type === 'water' ? '#38bdf8' : '#ff3344', 20);
+
+  // Botsing of droogstoken = direct dit level niet gehaald! (Je mag het level wel direct opnieuw proberen)
+  game.phase = 'GAMEOVER';
+  const finalScore = Math.floor(game.score);
+  const isNewRecord = saveBestRecordIfHigher(finalScore, game.level, game.laps);
+
+  document.getElementById('goTitle').textContent = isNewRecord && finalScore > 0
+    ? `🏆 Nieuw Record! — Level ${game.level} niet gehaald`
+    : `${title} — Level ${game.level} niet gehaald`;
+  document.getElementById('goReason').textContent = reason;
+  document.getElementById('goScore').textContent = finalScore;
+  document.getElementById('goLaps').textContent = `${game.laps} / ${game.trains.length}`;
+  document.getElementById('goBest').textContent = bestScore;
+  document.getElementById('goTip').textContent = tip;
+  document.getElementById('btnRetryLevel').textContent = `🔄 Probeer Level ${game.level} opnieuw`;
+  syncPlayerNameInputs();
+  setExportMsg('go', '');
+  document.getElementById('gameOverOverlay').classList.remove('hidden');
+  setTicker(reason, 'danger');
+  updateHudNumbers();
+}
+
+// ============================================================================
+// 5B. NAAM & HIGHSCORE OPSLAAN ALS PLAATJE (HD CANVAS PNG)
+// ============================================================================
+function syncPlayerName(val) {
+  playerName = val.slice(0, 24);
+  try { localStorage.setItem(STORAGE_NAME_KEY, playerName.trim()); } catch {}
+  for (const id of ['goPlayerName', 'lcPlayerName', 'rcPlayerName']) {
+    const el = document.getElementById(id);
+    if (el && el.value !== playerName) el.value = playerName;
+    if (el) el.classList.remove('err');
+  }
+}
+
+function syncPlayerNameInputs() {
+  for (const id of ['goPlayerName', 'lcPlayerName', 'rcPlayerName']) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.value = playerName;
+      el.classList.remove('err');
+    }
+  }
+}
+
+function setExportMsg(ctxId, msg, isWarn = false) {
+  const el = document.getElementById(`${ctxId}ExportMsg`);
+  if (!el) return;
+  el.textContent = msg;
+  el.className = 'export-msg' + (isWarn ? ' warn' : '');
+}
+
+function getRankTitle(lvlNum) {
+  if (lvlNum >= 10) return '🏆 Grootmeester van de Hogebaan';
+  if (lvlNum >= 7)  return '🚂 Baanmeester Breda';
+  if (lvlNum >= 5)  return '🚦 Hoofd-Seinwachter';
+  if (lvlNum >= 3)  return '⚡ Seinhuiswachter';
+  return '🔰 Leerling-Seinwachter';
+}
+
+function getScoreCardPayload(ctxId) {
+  if (ctxId === 'rc') {
+    const useCurrent = (game.phase === 'PLAYING' || game.phase === 'PAUSED' || game.phase === 'LEVEL_COMPLETE' || game.phase === 'GAMEOVER')
+      && Math.floor(game.score) >= bestScore && game.score > 0;
+    const sc = useCurrent ? Math.floor(game.score) : bestScore;
+    const lvl = useCurrent ? game.level : (bestMeta.level || maxUnlockedLevel);
+    const laps = useCurrent ? game.laps : (bestMeta.laps || 0);
+    return {
+      score: sc,
+      bestScore: Math.max(bestScore, sc),
+      level: lvl,
+      laps,
+      diff: useCurrent ? DIFFICULTIES[difficultyKey].label : (bestMeta.diff || 'Normaal'),
+      style: useCurrent ? (signalStyle === 'arm' ? 'Armseinen' : 'Lichtseinen') : (bestMeta.style || 'Lichtseinen'),
+      isRecord: sc > 0 && sc >= bestScore,
+    };
+  }
+  const sc = Math.floor(game.score);
+  const showBest = bestScore > sc ? bestScore : sc;
+  return {
+    score: sc,
+    bestScore: showBest,
+    level: game.level,
+    laps: game.laps,
+    diff: DIFFICULTIES[difficultyKey].label,
+    style: signalStyle === 'arm' ? 'Armseinen' : 'Lichtseinen',
+    isRecord: sc > 0 && sc >= bestScore,
+  };
+}
+
+function drawRoundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function renderScoreCardCanvas(info, displayName) {
+  const W = 840, H = 490;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d');
+
+  // 1. Diepe seinhuis-achtergrond met zachte gloed
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#0c1626');
+  bg.addColorStop(0.55, '#13233b');
+  bg.addColorStop(1, '#09111e');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const glow1 = ctx.createRadialGradient(160, 90, 10, 160, 90, 320);
+  glow1.addColorStop(0, 'rgba(250, 204, 21, 0.14)');
+  glow1.addColorStop(1, 'rgba(250, 204, 21, 0)');
+  ctx.fillStyle = glow1;
+  ctx.fillRect(0, 0, W, H);
+
+  const glow2 = ctx.createRadialGradient(690, 340, 10, 690, 340, 320);
+  glow2.addColorStop(0, 'rgba(16, 232, 107, 0.14)');
+  glow2.addColorStop(1, 'rgba(16, 232, 107, 0)');
+  ctx.fillStyle = glow2;
+  ctx.fillRect(0, 0, W, H);
+
+  // 2. Dubbele messing/gouden sierrand
+  drawRoundRect(ctx, 16, 16, W - 32, H - 32, 22);
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  drawRoundRect(ctx, 24, 24, W - 48, H - 48, 16);
+  ctx.strokeStyle = 'rgba(254, 240, 138, 0.25)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  // 3. Officieel Stoomgroep Zuid logo linksboven
+  if (logoImageObj.complete && logoImageObj.naturalWidth > 0) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.55)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 4;
+    ctx.drawImage(logoImageObj, 44, 42, 112, 112);
+    ctx.restore();
+  }
+
+  // 4. Titelblok rechts naast het logo
+  ctx.fillStyle = '#fde047';
+  ctx.font = '800 13px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillText('STOOMGROEP ZUID BREDA  •  350 M HOGEBAAN', 176, 68);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 31px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillText('SEINHUIS SPEL — HIGHSCORE', 176, 106);
+
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 14.5px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillText(`${dateStr}  •  Modus: ${info.diff}  •  ${info.style}`, 176, 134);
+
+  // 5. Naam & Rang balk
+  drawRoundRect(ctx, 44, 174, W - 88, 68, 14);
+  ctx.fillStyle = 'rgba(7, 13, 24, 0.78)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.fillStyle = '#7dd3fc';
+  ctx.font = '800 11px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillText('BAANMEESTER', 66, 196);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 28px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillText(displayName || 'Baanmeester', 66, 228);
+
+  // Rang-badge rechts in de naambalk
+  const rankTxt = getRankTitle(info.level);
+  ctx.font = '800 14px system-ui, -apple-system, Segoe UI, sans-serif';
+  const rankW = Math.min(320, ctx.measureText(rankTxt).width + 32);
+  drawRoundRect(ctx, W - 64 - rankW, 190, rankW, 36, 18);
+  ctx.fillStyle = 'rgba(245, 158, 11, 0.18)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.fillStyle = '#fef08a';
+  ctx.textAlign = 'center';
+  ctx.fillText(rankTxt, W - 64 - rankW / 2, 213);
+  ctx.textAlign = 'left';
+
+  // 6. Drie grote stat-kaarten (Score, Behaald Level, Rondjes)
+  const cardY = 262, cardH = 132, gap = 16;
+  const cardW = (W - 88 - gap * 2) / 3;
+
+  // Kaart 1: Score
+  const c1x = 44;
+  drawRoundRect(ctx, c1x, cardY, cardW, cardH, 14);
+  ctx.fillStyle = 'rgba(10, 42, 28, 0.62)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(16, 232, 107, 0.65)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#86efac';
+  ctx.font = '800 12px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillText(info.isRecord ? '🏆 PERSOONLIJK RECORD' : 'BEHAALDE SCORE', c1x + cardW / 2, cardY + 28);
+
+  ctx.fillStyle = '#10e86b';
+  ctx.font = '900 46px Consolas, ui-monospace, monospace';
+  ctx.fillText(info.score.toLocaleString('nl-NL'), c1x + cardW / 2, cardY + 84);
+
+  ctx.fillStyle = '#a7f3d0';
+  ctx.font = '700 12px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillText(info.bestScore > info.score ? `Record: ${info.bestScore.toLocaleString('nl-NL')} pt` : 'punten', c1x + cardW / 2, cardY + 112);
+
+  // Kaart 2: Level
+  const c2x = c1x + cardW + gap;
+  drawRoundRect(ctx, c2x, cardY, cardW, cardH, 14);
+  ctx.fillStyle = 'rgba(54, 34, 10, 0.52)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const lvlDef = getLevelDef(info.level);
+  ctx.fillStyle = '#fde68a';
+  ctx.font = '800 12px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillText('LEVEL', c2x + cardW / 2, cardY + 28);
+
+  ctx.fillStyle = '#fde047';
+  ctx.font = '900 44px Consolas, ui-monospace, monospace';
+  ctx.fillText(`Lvl ${info.level}`, c2x + cardW / 2, cardY + 84);
+
+  ctx.fillStyle = '#fef3c7';
+  ctx.font = '700 12px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillText(lvlDef.title, c2x + cardW / 2, cardY + 112);
+
+  // Kaart 3: Rondjes
+  const c3x = c2x + cardW + gap;
+  drawRoundRect(ctx, c3x, cardY, cardW, cardH, 14);
+  ctx.fillStyle = 'rgba(12, 37, 62, 0.58)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#bae6fd';
+  ctx.font = '800 12px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillText('RONDJES', c3x + cardW / 2, cardY + 28);
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = '900 46px Consolas, ui-monospace, monospace';
+  ctx.fillText(String(info.laps), c3x + cardW / 2, cardY + 84);
+
+  ctx.fillStyle = '#e0f2fe';
+  ctx.font = '700 12px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillText('voltooide ronden (350 m)', c3x + cardW / 2, cardY + 112);
+
+  // 7. Voetstrip met de 6 clublocs
+  ctx.strokeStyle = 'rgba(52, 77, 115, 0.5)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(44, 418);
+  ctx.lineTo(W - 44, 418);
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.font = '700 12px system-ui, -apple-system, Segoe UI, sans-serif';
+  const itemGap = 24;
+  let totalLocW = 0;
+  for (const spec of LOCO_ROSTER) {
+    totalLocW += 16 + ctx.measureText(spec.name).width + itemGap;
+  }
+  totalLocW -= itemGap;
+  let lx = Math.max(44, (W - totalLocW) / 2);
+  for (const spec of LOCO_ROSTER) {
+    ctx.fillStyle = spec.color;
+    ctx.beginPath();
+    ctx.arc(lx + 5, 443, 4.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText(spec.name, lx + 14, 447);
+    lx += 16 + ctx.measureText(spec.name).width + itemGap;
+  }
+
+  return c;
+}
+
+function validateAndGetPlayerName(ctxId) {
+  const inp = document.getElementById(`${ctxId}PlayerName`);
+  const clean = (inp ? inp.value : playerName).trim();
+  if (!clean) {
+    if (inp) {
+      inp.classList.add('err');
+      inp.focus();
+    }
+    setExportMsg(ctxId, '⚠️ Vul eerst even je naam in!', true);
+    return null;
+  }
+  syncPlayerName(clean);
+  return clean;
+}
+
+function exportScoreImage(ctxId) {
+  const name = validateAndGetPlayerName(ctxId);
+  if (!name) return;
+  const info = getScoreCardPayload(ctxId);
+  const canvas = renderScoreCardCanvas(info, name);
+  const safeName = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'baanmeester';
+  const fileName = `stoomgroep-zuid-score-${safeName}-${info.score}.png`;
+
+  const link = document.createElement('a');
+  link.download = fileName;
+  link.href = canvas.toDataURL('image/png');
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  sfxStationBell();
+  setExportMsg(ctxId, `✅ Opgeslagen als ${fileName}`);
+}
+
+async function shareScoreImage(ctxId) {
+  const name = validateAndGetPlayerName(ctxId);
+  if (!name) return;
+  const info = getScoreCardPayload(ctxId);
+  const canvas = renderScoreCardCanvas(info, name);
+  const safeName = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'baanmeester';
+  const fileName = `stoomgroep-zuid-score-${safeName}-${info.score}.png`;
+
+  canvas.toBlob(async (blob) => {
+    if (!blob) return exportScoreImage(ctxId);
+    const file = new File([blob], fileName, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          title: 'Stoomgroep Zuid — Seinhuis Spel Highscore',
+          text: `${name}: ${info.score} punten (Level ${info.level}) in het Stoomgroep Zuid Seinhuis Spel!`,
+          files: [file],
+        });
+        setExportMsg(ctxId, '✅ Afbeelding gedeeld!');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    exportScoreImage(ctxId);
+  }, 'image/png');
+}
+
+let phaseBeforeRecordModal = null;
+function openRecordCardModal() {
+  if (bestScore <= 0 && game.score <= 0) {
+    setTicker('Speel eerst een rondje om je eerste highscore te halen!', 'warn');
+    return;
+  }
+  phaseBeforeRecordModal = game.phase;
+  if (game.phase === 'PLAYING') game.phase = 'PAUSED';
+  syncPlayerNameInputs();
+  setExportMsg('rc', '');
+  refreshRecordPreview();
+  document.getElementById('recordCardOverlay').classList.remove('hidden');
+}
+
+function refreshRecordPreview() {
+  const info = getScoreCardPayload('rc');
+  const displayName = (document.getElementById('rcPlayerName')?.value || playerName || 'Jouw naam').trim();
+  const canvas = renderScoreCardCanvas(info, displayName);
+  const img = document.getElementById('recordPreviewImg');
+  if (img) img.src = canvas.toDataURL('image/png');
+}
+
+function closeRecordCardModal() {
+  document.getElementById('recordCardOverlay').classList.add('hidden');
+  if (phaseBeforeRecordModal === 'PLAYING') {
+    game.phase = 'PLAYING';
+  }
+  phaseBeforeRecordModal = null;
+}
+
+function detectFileShareSupport() {
+  try {
+    if (navigator.share && navigator.canShare) {
+      const dummy = new File([new Uint8Array([0])], 'test.png', { type: 'image/png' });
+      if (navigator.canShare({ files: [dummy] })) {
+        document.querySelectorAll('.share-btn-opt').forEach(b => b.style.display = 'inline-flex');
+      }
+    }
+  } catch {}
+}
+
+// Toetsenbord besturing: 1-7 voor seinen, Spatie voor pauze, Enter voor start/volgend level/opnieuw
+document.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.key >= '1' && e.key <= '7') {
+    e.preventDefault();
+    toggleSignal(parseInt(e.key, 10) - 1);
+  } else if (e.key === ' ' || e.key === 'p' || e.key === 'P') {
+    if (game.phase === 'PLAYING' || game.phase === 'PAUSED') {
+      e.preventDefault();
+      togglePause();
+    }
+  } else if (e.key === 'Escape') {
+    const rc = document.getElementById('recordCardOverlay');
+    if (rc && !rc.classList.contains('hidden')) {
+      e.preventDefault();
+      closeRecordCardModal();
+    }
+  } else if (e.key === 'Enter') {
+    if (game.phase === 'MENU') { e.preventDefault(); startNewRun(); }
+    else if (game.phase === 'LEVEL_COMPLETE') { e.preventDefault(); startNextLevel(); }
+    else if (game.phase === 'GAMEOVER') { e.preventDefault(); retryCurrentLevel(); }
+  }
+});
+
+// ============================================================================
+// 6. SIMULATION STEP (FYSIKA, SEINEN, TANKBEURT, TRAVERSE SPAWN, BOTSING)
+// ============================================================================
+function stepGame(dtSec) {
+  const diff = DIFFICULTIES[difficultyKey];
+
+  // Animeer armseinen altijd vloeiend (ook tijdens kleine pauzes)
+  for (const sig of game.signals) {
+    const targetAng = sig.isRed ? 0 : 45;
+    const step = 180 * dtSec;
+    if (sig.armAngle < targetAng) sig.armAngle = Math.min(targetAng, sig.armAngle + step);
+    else if (sig.armAngle > targetAng) sig.armAngle = Math.max(targetAng, sig.armAngle - step);
+  }
+
+  if (game.phase === 'MENU') {
+    // Sfeervolle attract-mode op de achtergrond van het startscherm (rustig tempo!)
+    if (game.trains.length === 0) {
+      const demo = spawnTrainFromRoster(0, 45);
+      demo.speedMps = demo.baseSpeedMps * 0.5;
+    }
+    for (const tr of game.trains) {
+      tr.speedMps = tr.baseSpeedMps * 0.5;
+      tr.headPos = wrapM(tr.headPos + tr.speedMps * dtSec);
+      tr.steamTimer += dtSec;
+      if (tr.steamTimer >= 0.30) {
+        tr.steamTimer = 0;
+        const p = getTrackPoint(tr.headPos - 0.6);
+        game.steamPuffs.push({ x: p.x, y: p.y, r: 2.3, alpha: 0.68, vx: (Math.random() - 0.5) * 8, vy: -8 - Math.random() * 5, colorPrefix: 'rgba(241,245,249,' });
+      }
+    }
+    for (let i = game.steamPuffs.length - 1; i >= 0; i--) {
+      const sf = game.steamPuffs[i];
+      sf.x += sf.vx * dtSec; sf.y += sf.vy * dtSec; sf.r += 4.2 * dtSec; sf.alpha -= 0.72 * dtSec;
+      if (sf.alpha <= 0) game.steamPuffs.splice(i, 1);
+    }
+    return;
+  }
+
+  if (game.phase !== 'PLAYING') return;
+
+  const lvl = getLevelDef(game.level);
+  game.elapsedSec += dtSec;
+
+  // Effectieve snelheid op basis van huidig Level + hele lichte stijging binnen het level
+  const inLevelBoost = Math.min(0.16, (game.elapsedSec / 60) * 0.05);
+  game.tempo = (lvl.speedMult + inLevelBoost) * diff.speedScale;
+  const effDrain = lvl.drainMult * diff.drainScale;
+
+  // 1. Nieuwe locomotieven via de Draaischijf / Traverse plannen en laten invoegen
+  stepTraverseSpawner(dtSec, lvl);
+
+  // 2. Elke locomotief verplaatsen, seinen volgen, water/kolen verbruiken of tanken
+  let anyCritical = false;
+  let anyDanger = false;
+
+  for (const tr of game.trains) {
+    if (tr.invulnSec > 0) tr.invulnSec = Math.max(0, tr.invulnSec - dtSec);
+
+    const cruiseMps = tr.baseSpeedMps * game.tempo;
+    let targetMps = tr.stalled ? 0 : cruiseMps;
+    tr.stoppedAtSignal = -1;
+
+    // Check de 6 handmatige blokseinen: stopt ALLEEN voor een ROOD sein!
+    let activeRedSig = null;
+    let activeRedDist = Infinity;
+    if (!tr.stalled) {
+      for (const sig of game.signals) {
+        if (!sig.isRed) continue;
+        const dist = forwardDistM(tr.headPos, sig.posM);
+        // Alleen afremmen als de kop nog vóór het sein is (of als de loc al voor dit sein aan het remmen was)
+        const minCatch = (tr.brakingForSignal === sig.id) ? 0.35 : 2.0;
+        if (dist >= minCatch && dist <= 26) {
+          if (dist < activeRedDist) {
+            activeRedDist = dist;
+            activeRedSig = sig;
+          }
+          if (dist <= 3.2) {
+            targetMps = 0;
+            tr.stoppedAtSignal = sig.id;
+          } else {
+            const frac = (dist - 2.6) / 23.4;
+            const brakeSpeed = Math.max(0.9, cruiseMps * Math.pow(frac, 0.78));
+            if (brakeSpeed < targetMps) {
+              targetMps = brakeSpeed;
+              if (dist < 6.5) tr.stoppedAtSignal = sig.id;
+            }
+          }
+        }
+      }
+    }
+    tr.brakingForSignal = activeRedSig ? activeRedSig.id : -1;
+
+    // Realistische maar vlotte & responsieve acceleratie/remming (noodrem-boost bij laat klikken!)
+    const isUrgentStop = activeRedSig && activeRedDist < 12;
+    const accel = (targetMps < tr.speedMps)
+      ? Math.max(isUrgentStop ? 48 : 30, cruiseMps * (isUrgentStop ? 3.2 : 1.9))
+      : Math.max(12, cruiseMps * 0.82);
+    const dv = targetMps - tr.speedMps;
+    tr.speedMps += Math.sign(dv) * Math.min(Math.abs(dv), accel * dtSec);
+    if (tr.speedMps < 0.08 && targetMps === 0) tr.speedMps = 0;
+
+    // Verplaats over de 350m lus (voorkom doorschieten voorbij het rode sein waarvoor hij remt!)
+    const prevPos = tr.headPos;
+    let deltaM = tr.speedMps * dtSec;
+    if (activeRedSig && activeRedDist >= 1.8) {
+      const maxBeforeBar = Math.max(0, activeRedDist - 2.3);
+      if (deltaM > maxBeforeBar && tr.speedMps < cruiseMps * 0.85) {
+        deltaM = maxBeforeBar;
+        tr.speedMps = 0;
+        tr.stoppedAtSignal = activeRedSig.id;
+      }
+    }
+    tr.headPos = wrapM(tr.headPos + deltaM);
+    tr.distSinceLap += deltaM;
+
+    // Rondje voltooid! Elke loc die na een volle ronde langs het Station rijdt levert +100 punten op!
+    const distToLap = forwardDistM(prevPos, STATION_LAP_M);
+    if (deltaM > 0 && tr.distSinceLap >= 250 && distToLap <= deltaM && distToLap < 20) {
+      tr.laps++;
+      tr.distSinceLap = 0;
+      game.laps++;
+      game.levelLaps++;
+      const lapPts = 100;
+      addScore(lapPts);
+      sfxLapPoint();
+      flashScorePill();
+      updateHudNumbers();
+      const sp = getTrackPoint(STATION_LAP_M);
+      addPopup(sp.x - 18, sp.y - 20, `+${lapPts} 🏁 #${tr.id}`, '#86efac', true);
+      setTicker(`🏁 ${tr.name} (#${tr.id}) voltooide ronde ${tr.laps} langs het Station: +100 punten!`, 'ok');
+    }
+
+    // Check of de loc (bijna) stilstaat in de Station water- & kolenzone! (razendsnel vullen!)
+    const inStationZone = (tr.headPos >= STATION_START_M && tr.headPos <= STATION_END_M + 1.5);
+    if (inStationZone && tr.speedMps < 2.8) {
+      const wasBelow = (tr.water < 99.5 || tr.coal < 99.5);
+      tr.refilling = true;
+      tr.stalled = false;
+      tr.water = Math.min(100, tr.water + diff.refillPerSec * dtSec);
+      tr.coal  = Math.min(100, tr.coal  + diff.refillPerSec * 1.1 * dtSec);
+
+      if (tr.water >= 99.9 && tr.coal >= 99.9) {
+        tr.water = 100;
+        tr.coal = 100;
+        if (!tr.fullBellRung && wasBelow) {
+          tr.fullBellRung = true;
+          game.refillsDone++;
+          game.levelRefills++;
+          const bonus = 50;
+          addScore(bonus);
+          sfxStationBell();
+          flashScorePill();
+          updateHudNumbers();
+          const sp = getTrackPoint(tr.headPos);
+          addPopup(sp.x - 24, sp.y - 20, `✅ VOL! +${bonus}`, '#38bdf8', true);
+          setTicker(`🔔 ${tr.name} (#${tr.id}) is volgetankt (+${bonus} pt)! Zet Sein 1 op GROEN voor vertrek.`, 'ok');
+        }
+      } else {
+        tr.fullBellRung = false;
+      }
+    } else {
+      tr.refilling = false;
+      tr.fullBellRung = false;
+
+      // Waterverbruik: schaalt met relatieve snelheid binnen dit level
+      const speedRatio = tr.speedMps / Math.max(1, cruiseMps);
+      const waterDrain = tr.waterRate * effDrain * (0.12 + 0.88 * speedRatio) * dtSec;
+      // Kolenverbruik: blijft altijd rustig doorbranden (ook bij wachten voor Rood!)
+      const coalDrain  = tr.coalRate * effDrain * (0.48 + 0.52 * speedRatio) * dtSec;
+
+      tr.water = Math.max(0, tr.water - waterDrain);
+      tr.coal  = Math.max(0, tr.coal - coalDrain);
+
+      // Check 0% Water -> KETEL DROOGGEKOOKT!
+      if (tr.water <= 0.01) {
+        triggerIncident(
+          'water',
+          '💧 Ketel Drooggekookt!',
+          `Loc #${tr.id} (${tr.name}) kwam zonder water te staan! Een stoomketel mag nooit droogkoken.`,
+          'Tip: Zet Sein 1 (Station) op ROOD zodra het blauwe waterbalkje onder 35% zakt.',
+          tr.headPos,
+          tr
+        );
+        return;
+      }
+
+      // Check 0% Kolen -> VUUR GEDOOFD (Loc valt stil midden op de baan!)
+      if (tr.coal <= 0.01 && !tr.stalled) {
+        tr.stalled = true;
+        tr.stokeClicks = 0;
+        sfxWarnBeep();
+        const sp = getTrackPoint(tr.headPos);
+        addPopup(sp.x, sp.y - 18, '🪵 VUUR UIT!', '#fb923c');
+        setTicker(`🪵 Vuur uit bij Loc #${tr.id}! Zet het sein erachter op ROOD en klik 3× op de loc om aan te stoken!`, 'danger');
+      }
+    }
+
+    if (tr.water < 25 || tr.coal < 25 || tr.stalled) anyCritical = true;
+
+    // Stoomwolkjes uit de schoorsteen
+    tr.steamTimer += dtSec;
+    const puffInt = tr.stalled ? 0.55 : (tr.speedMps > 1 ? Math.max(0.09, 0.32 - tr.speedMps * 0.008) : 0.45);
+    if (tr.steamTimer >= puffInt) {
+      tr.steamTimer = 0;
+      const p = getTrackPoint(tr.headPos - 0.6);
+      const puffColor = tr.water < 20 ? 'rgba(254,202,202,' : (tr.stalled ? 'rgba(148,163,184,' : 'rgba(241,245,249,');
+      game.steamPuffs.push({
+        x: p.x, y: p.y,
+        r: tr.water < 20 ? 3.2 : 2.3,
+        alpha: 0.72,
+        vx: (Math.random() - 0.5) * 9,
+        vy: -9 - Math.random() * 6,
+        colorPrefix: puffColor,
+      });
+    }
+  }
+
+  // 3. Botsingscontrole tussen alle treinen (echte kop-op-staart afstand!)
+  for (const tr of game.trains) tr.dangerNear = false;
+
+  for (let i = 0; i < game.trains.length; i++) {
+    const a = game.trains[i];
+    const lenA = getTrainLength(a);
+    for (let j = 0; j < game.trains.length; j++) {
+      if (i === j) continue;
+      const b = game.trains[j];
+      const lenB = getTrainLength(b);
+      const maxValid = TRACK_LENGTH_M - lenA - lenB;
+      // Afstand van kop van trein A tot staart van voorganger B
+      const gap = forwardDistM(a.headPos, getTrainTailPos(b));
+      if (gap < maxValid) {
+        if (gap < 1.1 && a.invulnSec <= 0 && b.invulnSec <= 0) {
+          triggerIncident(
+            'crash',
+            '💥 Botsing op het Spoor!',
+            `Loc #${a.id} (${a.name}) botste achterop Loc #${b.id} (${b.name})!`,
+            'Tip: Houd snelle treinen tijdig tegen met een rood bloksein (bij Sein 7 voor het Station of Sein 6 voor de Traverse).',
+            a.headPos,
+            a,
+            b
+          );
+          return;
+        } else if (gap < 17) {
+          // Controleer of er geen rood sein tussen A en B staat dat A al veilig tegenhoudt
+          let protectedByRed = false;
+          for (const sig of game.signals) {
+            if (!sig.isRed) continue;
+            const dToSig = forwardDistM(a.headPos, sig.posM);
+            if (dToSig > 1.2 && dToSig < gap) {
+              protectedByRed = true;
+              break;
+            }
+          }
+          if (!protectedByRed) {
+            a.dangerNear = true;
+            anyDanger = true;
+          }
+        }
+      }
+    }
+  }
+
+  // Waarschuwingspiepje (max eens per 2.4 sec zodat het niet irritant wordt)
+  if ((anyCritical || anyDanger) && (game.elapsedSec - game.lastWarnSfxSec) > 2.4) {
+    game.lastWarnSfxSec = game.elapsedSec;
+    sfxWarnBeep();
+  }
+
+  // Check of het puntendoel van dit level is bereikt!
+  if (game.levelScore >= lvl.targetScore) {
+    completeCurrentLevel();
+    return;
+  }
+
+  // Af en toe een gezellig opstook-stoomwolkje bij wachtende locs op de draaischijf/opstelsporen!
+  if (Math.random() < dtSec * 1.4) {
+    const maxLocs = Math.min(lvl.maxLocos, LOCO_ROSTER.length);
+    const startWaitIdx = game.pendingSpawn ? (game.pendingSpawn.rosterIdx + 1) : game.nextRosterIdx;
+    const waitingCount = Math.max(0, maxLocs - startWaitIdx);
+    if (waitingCount > 0) {
+      const pick = startWaitIdx + Math.floor(Math.random() * waitingCount);
+      const ang = PARKING_SPOKE_ANGLES[(pick - 1) % PARKING_SPOKE_ANGLES.length] * Math.PI / 180;
+      game.steamPuffs.push({
+        x: TURNTABLE_X + Math.cos(ang) * 30,
+        y: TURNTABLE_Y + Math.sin(ang) * 30,
+        r: 1.9, alpha: 0.55,
+        vx: (Math.random() - 0.5) * 6, vy: -7 - Math.random() * 4,
+        colorPrefix: 'rgba(241,245,249,',
+      });
+    } else if (game.pendingSpawn && game.pendingSpawn.mergeProgress < 0.1) {
+      game.steamPuffs.push({
+        x: TURNTABLE_X, y: TURNTABLE_Y,
+        r: 2.1, alpha: 0.58,
+        vx: (Math.random() - 0.5) * 6, vy: -8 - Math.random() * 4,
+        colorPrefix: 'rgba(241,245,249,',
+      });
+    }
+  }
+
+  // 4. Update deeltjes & popups
+  for (let i = game.steamPuffs.length - 1; i >= 0; i--) {
+    const sf = game.steamPuffs[i];
+    sf.x += sf.vx * dtSec;
+    sf.y += sf.vy * dtSec;
+    sf.r += 4.5 * dtSec;
+    sf.alpha -= 0.72 * dtSec;
+    if (sf.alpha <= 0) game.steamPuffs.splice(i, 1);
+  }
+  for (let i = game.popups.length - 1; i >= 0; i--) {
+    const pp = game.popups[i];
+    pp.y -= 18 * dtSec;
+    pp.life -= dtSec;
+    if (pp.life <= 0) game.popups.splice(i, 1);
+  }
+  for (let i = game.bursts.length - 1; i >= 0; i--) {
+    const bt = game.bursts[i];
+    bt.x += bt.vx * dtSec;
+    bt.y += bt.vy * dtSec;
+    bt.vx *= 0.94;
+    bt.vy *= 0.94;
+    bt.life -= dtSec;
+    if (bt.life <= 0) game.bursts.splice(i, 1);
+  }
+}
+
+function stepTraverseSpawner(dtSec, lvl) {
+  const maxLocos = Math.min(lvl.maxLocos, LOCO_ROSTER.length);
+  const badge = document.getElementById('nextTrainBadge');
+
+  if (game.nextRosterIdx >= maxLocos && !game.pendingSpawn) {
+    const ptsLeft = Math.max(0, Math.ceil(lvl.targetScore - game.levelScore));
+    if (badge) badge.textContent = `🚂 ${maxLocos}/${maxLocos} locs op baan • Nog ${ptsLeft} pt!`;
+    return;
+  }
+
+  const nextSpawnAt = lvl.spawnTimes[game.nextRosterIdx - 1];
+
+  // Maak direct een live timer bij de draaischijf aan zodra er nog een loc gepland staat!
+  if (!game.pendingSpawn && nextSpawnAt !== undefined) {
+    const totalWait = Math.max(5, nextSpawnAt - game.lastSpawnAtSec);
+    game.pendingSpawn = {
+      rosterIdx: game.nextRosterIdx,
+      countdownSec: Math.max(0, nextSpawnAt - game.elapsedSec),
+      totalWaitSec: totalWait,
+      mergeProgress: 0, // 0 = op de draaischijf, 0..1 langs de Traverse
+      waitingClear: false,
+      whistlePlayed: false,
+    };
+  }
+
+  if (game.pendingSpawn) {
+    const ps = game.pendingSpawn;
+    const spec = LOCO_ROSTER[ps.rosterIdx];
+    if (ps.countdownSec > 0) {
+      ps.countdownSec = Math.max(0, ps.countdownSec - dtSec);
+      if (ps.countdownSec <= 5.0) {
+        if (!ps.whistlePlayed) {
+          ps.whistlePlayed = true;
+          setTicker(`🚂 ${spec.name} (#${ps.rosterIdx + 1}) rijdt over 5s de Traverse op!`, 'warn');
+          sfxWhistle();
+        }
+        ps.mergeProgress = Math.min(0.65, ((5 - ps.countdownSec) / 5) * 0.65);
+        if (badge) badge.textContent = `⚠️ ${spec.name} bij Draaischijf: ${ps.countdownSec.toFixed(1)}s`;
+      } else {
+        ps.mergeProgress = 0; // Staat klaar op de draaischijf af te tellen
+        if (badge) badge.textContent = `🚂 ${spec.name} klaar bij Draaischijf (${Math.ceil(ps.countdownSec)}s)`;
+      }
+    } else {
+      // Controleer of het invoegpunt op de rode baan (m=139) ruim vrij is (26m achter & 20m voor!)
+      const newLen = spec.cars.reduce((s, c) => s + c.len + c.gap, 0);
+      const mergeTailM = wrapM(TRAVERSE_MERGE_M - newLen);
+      let blocked = false;
+      for (const tr of game.trains) {
+        const trTail = getTrainTailPos(tr);
+        const trLen = getTrainLength(tr);
+        const approachingClose = forwardDistM(tr.headPos, mergeTailM) < 26;
+        const aheadClose = forwardDistM(TRAVERSE_MERGE_M, trTail) < 20;
+        const overlapping = forwardDistM(trTail, TRAVERSE_MERGE_M) <= (trLen + newLen + 2);
+        if (approachingClose || aheadClose || overlapping) {
+          blocked = true;
+          break;
+        }
+      }
+      ps.waitingClear = blocked;
+      if (!blocked) {
+        ps.mergeProgress = Math.min(1, ps.mergeProgress + dtSec * 1.15);
+        if (ps.mergeProgress >= 1) {
+          const newTr = spawnTrainFromRoster(ps.rosterIdx, TRAVERSE_MERGE_M);
+          newTr.distSinceLap = 0;
+          game.lastSpawnAtSec = game.elapsedSec;
+          game.nextRosterIdx++;
+          game.pendingSpawn = null;
+          const p = getTrackPoint(TRAVERSE_MERGE_M);
+          addPopup(p.x, p.y - 18, `🚂 ${newTr.name}!`, '#fde047', true);
+          setTicker(`🚂 ${newTr.name} (#${newTr.id}) is de baan opgereden via de Traverse!`, 'ok');
+          renderLocosPanel();
+        }
+      } else if (badge) {
+        badge.textContent = `⏳ ${spec.name} wacht bij Traverse op vrij spoor...`;
+      }
+    }
+  }
+}
+
+function getTraversePoint(progress) {
+  const segs = TRAVERSE_PATH.length - 1;
+  const scaled = Math.max(0, Math.min(1, progress)) * segs;
+  const i = Math.min(segs - 1, Math.floor(scaled));
+  const f = scaled - i;
+  const a = TRAVERSE_PATH[i], b = TRAVERSE_PATH[i + 1];
+  return {
+    x: a.x + (b.x - a.x) * f,
+    y: a.y + (b.y - a.y) * f,
+    angle: Math.atan2(b.y - a.y, b.x - a.x),
+  };
+}
+
+// ============================================================================
+// 7. GEÏLLUSTREERDE BREDA PARKKAART & DYNAMISCHE SVG RENDERING
+// ============================================================================
+function buildSmoothSplinePts(waypoints, closed = true, subPerSeg = 8) {
+  const N = waypoints.length;
+  const pts = [];
+  const segCount = closed ? N : N - 1;
+  for (let i = 0; i < segCount; i++) {
+    const p0 = closed ? waypoints[(i - 1 + N) % N] : waypoints[Math.max(0, i - 1)];
+    const p1 = waypoints[i];
+    const p2 = closed ? waypoints[(i + 1) % N] : waypoints[Math.min(N - 1, i + 1)];
+    const p3 = closed ? waypoints[(i + 2) % N] : waypoints[Math.min(N - 1, i + 2)];
+    for (let j = 0; j < subPerSeg; j++) {
+      const t = j / subPerSeg, t2 = t * t, t3 = t2 * t;
+      const x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2*p0[0] - 5*p1[0] + 4*p2[0] - p3[0]) * t2 + (-p0[0] + 3*p1[0] - 3*p2[0] + p3[0]) * t3);
+      const y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2*p0[1] - 5*p1[1] + 4*p2[1] - p3[1]) * t2 + (-p0[1] + 3*p1[1] - 3*p2[1] + p3[1]) * t3);
+      pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+    }
+  }
+  const last = closed ? waypoints[0] : waypoints[N - 1];
+  pts.push(`${last[0].toFixed(1)},${last[1].toFixed(1)}`);
+  return pts.join(' ');
+}
+
+function svgTree(x, y, r = 16, variant = 0) {
+  const palettes = [
+    { base: '#3d7a37', mid: '#589c46', hi: '#82be63' },
+    { base: '#2f6b3a', mid: '#488d4e', hi: '#6eb36a' },
+    { base: '#4d7c2f', mid: '#6ba043', hi: '#94c560' },
+  ];
+  const p = palettes[variant % palettes.length];
+  return `
+    <g transform="translate(${x},${y})" pointer-events="none">
+      <ellipse cx="4" cy="5" rx="${(r * 0.96).toFixed(1)}" ry="${(r * 0.88).toFixed(1)}" fill="rgba(22,42,16,0.22)"/>
+      <circle cx="0" cy="0" r="${r}" fill="${p.base}"/>
+      <circle cx="${(-r*0.28).toFixed(1)}" cy="${(-r*0.24).toFixed(1)}" r="${(r*0.68).toFixed(1)}" fill="${p.mid}"/>
+      <circle cx="${(r*0.26).toFixed(1)}" cy="${(r*0.18).toFixed(1)}" r="${(r*0.58).toFixed(1)}" fill="${p.mid}"/>
+      <circle cx="${(-r*0.22).toFixed(1)}" cy="${(-r*0.30).toFixed(1)}" r="${(r*0.42).toFixed(1)}" fill="${p.hi}" opacity="0.88"/>
+      <circle cx="0" cy="0" r="${(r*0.14).toFixed(1)}" fill="#3e2723" opacity="0.25"/>
+    </g>
+  `;
+}
+
+function svgBush(x, y, r = 9) {
+  return `
+    <g transform="translate(${x},${y})" pointer-events="none">
+      <circle cx="2" cy="2" r="${r}" fill="rgba(22,42,16,0.18)"/>
+      <circle cx="0" cy="0" r="${r}" fill="#4d8b3e"/>
+      <circle cx="${(-r*0.3).toFixed(1)}" cy="${(-r*0.25).toFixed(1)}" r="${(r*0.62).toFixed(1)}" fill="#74b559"/>
+    </g>
+  `;
+}
+
+function svgCar(x, y, angleDeg, color) {
+  return `
+    <g transform="translate(${x},${y}) rotate(${angleDeg})" pointer-events="none">
+      <rect x="-11" y="-5.5" width="22" height="11" rx="3.2" fill="rgba(0,0,0,0.22)" transform="translate(1.5,1.8)"/>
+      <rect x="-11" y="-5.5" width="22" height="11" rx="3.2" fill="${color}" stroke="#1e293b" stroke-width="0.9"/>
+      <rect x="-5.5" y="-4" width="10.5" height="8" rx="1.8" fill="#cbd5e1" opacity="0.72"/>
+      <rect x="-2.5" y="-3.6" width="5.5" height="7.2" rx="1.2" fill="${color}" opacity="0.85"/>
+    </g>
+  `;
+}
+
+function renderParkBackdrop() {
+  // Exact gemeten buitenlus van de Blauwe 5"/7¼" grondbaan
+  const BLUE_LOOP_WAYPOINTS = [
+    [525, 390], [540, 450], [584, 496], [660, 518], [712, 500], [756, 450],
+    [769, 390], [763, 330], [756, 270], [750, 210], [727, 150], [674, 90],
+    [634, 50],  [580, 30],  [466, 30],  [340, 32],  [286, 50],  [245, 100],
+    [231, 150], [224, 210], [260, 274], [340, 302], [420, 314], [500, 350],
+  ];
+  const blueLoopPts = buildSmoothSplinePts(BLUE_LOOP_WAYPOINTS, true, 8);
+  const blueYardSpur = buildSmoothSplinePts([[524, 392], [529, 452], [544, 502], [556, 536]], false, 6);
+  const blueShedSpur = buildSmoothSplinePts([[556, 536], [580, 526], [645, 527], [712, 532]], false, 6);
+  const redInnerBranch = buildSmoothSplinePts([
+    [393, 182], [445, 166], [492, 166], [534, 184], [563, 216], [574, 258], [576, 322], [576, 412]
+  ], false, 7);
+  const redTraverseLead = buildSmoothSplinePts([
+    [393, 182], [414, 198], [436, 211], [452, 212], [464, 212]
+  ], false, 5);
+
+  // Hoge baan draaischijf (5) spaken rond (393, 182)
+  const tt5X = TURNTABLE_X, tt5Y = TURNTABLE_Y;
+  const tt5Angles = [-108, -62, 163, 120, 74, -145];
+  const tt5Spokes = tt5Angles.map(deg => {
+    const rad = deg * Math.PI / 180;
+    const len = deg === 163 ? 66 : 47;
+    return `<line x1="${tt5X}" y1="${tt5Y}" x2="${(tt5X + Math.cos(rad)*len).toFixed(1)}" y2="${(tt5Y + Math.sin(rad)*len).toFixed(1)}" stroke="#b91c1c" stroke-width="2.6" stroke-linecap="round"/>`;
+  }).join('');
+
+  // Grondbaan draaischijf (7) spaken rond (556, 536)
+  const tt7X = 556, tt7Y = 536;
+  const tt7Angles = [-145, -172, 152, 118, 86, 42, -55];
+  const tt7Spokes = tt7Angles.map(deg => {
+    const rad = deg * Math.PI / 180;
+    const len = deg === 86 ? 27 : 23;
+    return `<line x1="${tt7X}" y1="${tt7Y}" x2="${(tt7X + Math.cos(rad)*len).toFixed(1)}" y2="${(tt7Y + Math.sin(rad)*len).toFixed(1)}" stroke="#1e3a8a" stroke-width="2.2" stroke-linecap="round"/>`;
+  }).join('');
+
+  // Boompjes langs parkeerplaats (originele bomenrij) + gezellige parkbomen rond blinde bocht & rechterzijde!
+  const trees = [
+    // Originele bomenrij langs parkeerplaats & linker inrit
+    svgTree(252, 384, 17, 0), svgTree(324, 378, 16, 1), svgTree(394, 372, 15, 2),
+    svgTree(200, 444, 16, 1), svgTree(246, 446, 15, 0),
+    svgTree(205, 502, 16, 2), svgTree(188, 574, 17, 0), svgTree(232, 568, 16, 1),
+    // Groene rand rondom de blinde bocht (buiten het spoor & uit de buurt van seinen!)
+    svgTree(178, 92, 22, 1),  svgTree(218, 44, 18, 0),  svgTree(145, 132, 16, 2),
+    svgTree(178, 266, 18, 1), svgTree(212, 304, 15, 0),
+    // Bomen & struikjes in de bocht en langs de noordrand
+    svgTree(710, 52, 19, 0),  svgTree(756, 90, 17, 2),  svgTree(658, 30, 16, 1),
+    svgTree(320, 134, 13, 2), svgBush(348, 120, 8),     svgBush(298, 152, 8),
+    svgBush(302, 206, 9),     svgBush(600, 452, 8),     svgBush(696, 444, 9),
+    // Sfeervol Brabants park aan de rechterkant (waar eerst kale legenda stond!)
+    svgTree(848, 148, 21, 0), svgTree(902, 130, 18, 1), svgTree(966, 164, 22, 2),
+    svgTree(824, 224, 17, 1), svgTree(972, 240, 19, 0),
+    svgTree(818, 360, 18, 2), svgTree(960, 382, 21, 1),
+    svgTree(954, 464, 20, 0), svgTree(908, 526, 17, 2), svgTree(818, 548, 16, 1),
+    svgBush(854, 268, 9),     svgBush(936, 336, 10),    svgBush(802, 308, 8),
+    // Groen bij Clubhuis
+    svgBush(666, 250, 9),     svgBush(662, 308, 8),     svgTree(686, 276, 13, 0),
+  ].join('');
+
+  // Geparkeerde bezoekersauto's op Parkeerplaats (10)
+  const cars = [
+    svgCar(320, 468, 83, '#dc2626'),
+    svgCar(326, 514, 83, '#2563eb'),
+    svgCar(334, 560, 83, '#f8fafc'),
+    svgCar(414, 456, 83, '#eab308'),
+    svgCar(422, 502, 83, '#475569'),
+    svgCar(430, 548, 83, '#16a34a'),
+    svgCar(494, 464, 83, '#0284c7'),
+    svgCar(502, 512, 83, '#f97316'),
+  ].join('');
+
+  document.getElementById('parkBackdropLayer').innerHTML = `
+    <!-- Basis parkgras -->
+    <rect x="0" y="0" width="1024" height="600" fill="url(#grassBg)"/>
+
+    <!-- Subtiele verhoogde gras-talud/dijk rond het spoorterrein -->
+    <polygon points="${blueLoopPts}" fill="url(#bermGrad)" stroke="rgba(76,120,54,0.22)" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M 310,104 C 380,90 520,90 610,118 C 685,145 712,215 716,320 C 718,410 688,472 628,472 C 578,472 562,415 562,330 C 562,250 518,212 456,212 C 392,212 364,252 326,252 C 276,252 264,195 274,142 C 280,118 294,108 310,104 Z"
+          fill="rgba(255,255,255,0.18)" stroke="rgba(90,138,66,0.16)" stroke-width="6"/>
+
+    <!-- Aanrijwegen links & fietspad (op basis van baankaart_breda.jpg) -->
+    <g fill="#f3f4ef" stroke="#d5dcd0" stroke-width="1.5">
+      <path d="M 0,116 L 155,116 Q 176,116 178,94 L 184,0 L 222,0 L 198,136 L 192,390 L 210,415 L 495,380 L 526,598 L 150,598 L 122,428 L 154,422 Q 138,376 0,340 L 0,308 Q 108,334 156,374 L 160,152 L 0,150 Z"/>
+    </g>
+    <!-- Groene driehoek tussen de fietspaden links -->
+    <path d="M 52,324 L 162,268 L 158,364 Q 112,336 52,324 Z" fill="#c7e0b0" stroke="#d5dcd0" stroke-width="1.5"/>
+
+    <!-- Parkeerplaats (10) met nette parkeerstroken & auto's -->
+    <g>
+      <polygon points="236,426 270,422 292,598 256,598" fill="#dce1db"/>
+      <polygon points="296,420 356,412 380,598 316,598" fill="#d5dcd6"/>
+      <polygon points="384,408 446,400 472,598 408,598" fill="#d5dcd6"/>
+      <polygon points="472,398 514,394 536,568 494,572" fill="#d5dcd6"/>
+      <!-- Parkeervak-strepen -->
+      <g stroke="rgba(255,255,255,0.72)" stroke-width="1.2">
+        <line x1="302" y1="450" x2="352" y2="444"/><line x1="308" y1="490" x2="358" y2="484"/><line x1="314" y1="530" x2="364" y2="524"/><line x1="320" y1="570" x2="370" y2="564"/>
+        <line x1="390" y1="440" x2="440" y2="434"/><line x1="396" y1="480" x2="446" y2="474"/><line x1="402" y1="520" x2="452" y2="514"/><line x1="408" y1="560" x2="458" y2="554"/>
+      </g>
+      ${cars}
+      <text x="380" y="592" text-anchor="middle" fill="#64748b" font-size="9" font-weight="800" letter-spacing="0.6">PARKEERPLAATS</text>
+    </g>
+
+    <!-- Gezellig parkvijvertje rechts met waterlelies -->
+    <g transform="translate(898, 294)" pointer-events="none">
+      <path d="M -44,-10 C -40,-34 10,-42 36,-22 C 56,-6 48,28 16,36 C -18,44 -48,18 -44,-10 Z"
+            fill="url(#waterPond)" stroke="#86c58b" stroke-width="4" opacity="0.9"/>
+      <path d="M -30,-6 C -26,-22 8,-28 24,-14" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="-12" cy="10" r="5" fill="#4d8b3e"/><circle cx="14" cy="-6" r="4.5" fill="#4d8b3e"/>
+      <circle cx="-11" cy="9" r="1.8" fill="#fbcfe8"/><circle cx="15" cy="-7" r="1.6" fill="#fef08a"/>
+    </g>
+
+    <!-- Voetpad vanaf Ingang -> Station -> Loopbrug -> Clubhuis -->
+    <path d="M 454,404 L 512,388 M 536,356 L 542,324 M 604,322 L 622,306"
+          fill="none" stroke="#e7dfd1" stroke-width="11" stroke-linecap="round"/>
+    <!-- Ingang poortje -->
+    <g transform="translate(454, 405)">
+      <rect x="-22" y="-12" width="44" height="20" rx="5" fill="#1e293b" stroke="#f8fafc" stroke-width="1.4"/>
+      <text x="0" y="2" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="800">▲ INGANG</text>
+    </g>
+
+    <!-- 3. STATION PERRON + OVERKAPPING + WATERKRAAN + KOLENBUNKER -->
+    <g filter="url(#softShadow)">
+      <polygon points="503,353 557,353 557,417 526,417 518,386" fill="#94a3b8" stroke="#64748b" stroke-width="1.6"/>
+      <!-- Gele perronrand langs het spoor -->
+      <line x1="554" y1="355" x2="554" y2="415" stroke="#fde047" stroke-width="2" stroke-dasharray="4 3"/>
+      <!-- Stationskap (dak over de westzijde van het perron) -->
+      <rect x="513" y="359" width="23" height="46" rx="3" fill="url(#roofStation)" stroke="#1e293b" stroke-width="1.2"/>
+      <line x1="524.5" y1="359" x2="524.5" y2="405" stroke="#cbd5e1" stroke-width="1.3"/>
+      <!-- Watertoren / Waterkraan (💧) -->
+      <circle cx="545" cy="368" r="7.5" fill="#0284c7" stroke="#e0f2fe" stroke-width="1.4"/>
+      <circle cx="545" cy="368" r="3.2" fill="#7dd3fc"/>
+      <line x1="549" y1="368" x2="560" y2="368" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- Kolenbunker (🔥) met kolenhoop -->
+      <rect x="539" y="392" width="13" height="16" rx="2" fill="#78350f" stroke="#451a03" stroke-width="1.2"/>
+      <circle cx="545.5" cy="398" r="3.5" fill="#1e293b"/><circle cx="544" cy="403" r="3.2" fill="#0f172a"/><circle cx="548" cy="402" r="2.8" fill="#334155"/>
+    </g>
+
+    <!-- 1. CLUBHUIS MET PANNENDAK, SCHOORSTEEN & TERRAS -->
+    <g transform="translate(620, 276) rotate(-6)" filter="url(#softShadow)">
+      <!-- Houten terras aan spoorzijde -->
+      <rect x="-32" y="-26" width="14" height="52" rx="2.5" fill="#c79c6d" stroke="#8c6239" stroke-width="1.1"/>
+      <!-- Terrasparasols -->
+      <circle cx="-25" cy="-12" r="6" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+      <circle cx="-25" cy="-12" r="1.4" fill="#b45309"/>
+      <circle cx="-25" cy="12" r="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1"/>
+      <circle cx="-25" cy="12" r="1.4" fill="#991b1b"/>
+      <!-- Clubhuis gebouw met zadeldak -->
+      <rect x="-18" y="-30" width="44" height="60" rx="3" fill="url(#roofClub)" stroke="#5c2416" stroke-width="1.5"/>
+      <line x1="4" y1="-30" x2="4" y2="30" stroke="#f5d0c5" stroke-width="2"/>
+      <!-- Schoorsteen -->
+      <rect x="10" y="-18" width="8" height="8" rx="1" fill="#475569" stroke="#1e293b" stroke-width="1"/>
+      <!-- Bordje -->
+      <rect x="-14" y="33" width="46" height="13" rx="4" fill="rgba(15,23,42,0.82)"/>
+      <text x="9" y="42.5" text-anchor="middle" fill="#fef3c7" font-size="8" font-weight="800">Clubhuis</text>
+    </g>
+
+    <!-- 6. SPOOR 1 TAFEL MET GROENE OVAALBAAN & MINI-TREINTJE -->
+    <g transform="translate(492, 269) rotate(-2.5)" filter="url(#softShadow)">
+      <rect x="-46" y="-31" width="92" height="62" rx="5" fill="#d6cbb8" stroke="#8a7e6b" stroke-width="1.6"/>
+      <rect x="-41" y="-26" width="82" height="52" rx="3" fill="#a8cf8c" stroke="#7aa361" stroke-width="1"/>
+      <rect x="-35" y="-21" width="70" height="42" rx="20" fill="none" stroke="#15803d" stroke-width="3.2"/>
+      <!-- Klein geparkeerd Spoor 1 treintje -->
+      <rect x="-12" y="-23.5" width="11" height="5" rx="1.5" fill="#0f172a" stroke="#ef4444" stroke-width="0.9"/>
+      <rect x="1" y="-23" width="9" height="4" rx="1" fill="#dc2626"/>
+      <text x="0" y="3" text-anchor="middle" fill="#234d20" font-size="8.5" font-weight="800" opacity="0.85">Spoor 1</text>
+    </g>
+
+    <!-- 5. OPSTELSPOREN HOGEBAAN, DRAAISCHIJF & TRAVERSE -->
+    <g>
+      <!-- Verharding rond draaischijf -->
+      <circle cx="${tt5X}" cy="${tt5Y}" r="22" fill="#cbd5c0" stroke="#9aa890" stroke-width="1.2"/>
+      <!-- Uitrij- / opstelspoor langs het station met stootblok -->
+      <polyline points="${redInnerBranch}" fill="none" stroke="rgba(15,23,42,0.28)" stroke-width="5.5" stroke-linecap="round"/>
+      <polyline points="${redInnerBranch}" fill="none" stroke="#c81e1e" stroke-width="2.4" stroke-linecap="round"/>
+      <!-- Stootblok onderaan het opstelspoor -->
+      <line x1="571" y1="412" x2="581" y2="412" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round"/>
+      <!-- Traverse aansluitspoor & schuifdek (4) -->
+      <polyline points="${redTraverseLead}" fill="none" stroke="#c81e1e" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M 442,223 Q 458,217 476,217" fill="none" stroke="#991b1b" stroke-width="3" stroke-linecap="round"/>
+      <text x="454" y="205" text-anchor="middle" fill="#334155" font-size="8" font-weight="800">Traverse</text>
+      <!-- 6 Opstelsporen + Draaischijfput -->
+      ${tt5Spokes}
+      <circle cx="${tt5X}" cy="${tt5Y}" r="14" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+      <circle cx="${tt5X}" cy="${tt5Y}" r="11" fill="#cbd5e1" stroke="#64748b" stroke-width="1"/>
+      <rect x="${tt5X - 13}" y="${tt5Y - 2.6}" width="26" height="5.2" rx="1.5" fill="#7f1d1d" stroke="#fca5a5" stroke-width="0.9" transform="rotate(-17 ${tt5X} ${tt5Y})"/>
+      <circle cx="${tt5X}" cy="${tt5Y}" r="2.2" fill="#fde047"/>
+    </g>
+
+    <!-- 9. OPSLAGLOODS & SCHUURTJES RECHTSONDER -->
+    <g filter="url(#softShadow)">
+      <rect x="740" y="518" width="44" height="20" rx="2.5" fill="#94a3b8" stroke="#475569" stroke-width="1.4"/>
+      <line x1="740" y1="528" x2="784" y2="528" stroke="#cbd5e1" stroke-width="1.2"/>
+      <rect x="684" y="564" width="52" height="19" rx="2.5" fill="#94a3b8" stroke="#475569" stroke-width="1.4" transform="rotate(-4 710 573)"/>
+      <text x="762" y="551" text-anchor="middle" fill="#475569" font-size="8" font-weight="800">Opslagloods</text>
+    </g>
+
+    <!-- Boompjes & struiken -->
+    ${trees}
+
+    <!-- Strak club- & parkbordje rechtsboven -->
+    <g transform="translate(808, 18)" filter="url(#cardShadow)" pointer-events="none">
+      <rect x="0" y="0" width="198" height="86" rx="11" fill="rgba(12,21,35,0.92)" stroke="#365078" stroke-width="1.6"/>
+      <text x="12" y="21" fill="#fef08a" font-size="11.5" font-weight="900">🚂 STOOMGROEP ZUID</text>
+      <text x="12" y="34" fill="#94a3b8" font-size="9" font-weight="700">Breda • 350 m Hogebaan</text>
+      <line x1="12" y1="42" x2="186" y2="42" stroke="#253652" stroke-width="1"/>
+      <circle cx="18" cy="54" r="4" fill="#ef4444"/><text x="27" y="57.5" fill="#e2e8f0" font-size="9" font-weight="700">3,5" / 5" Hogebaan (Speelbaan)</text>
+      <circle cx="18" cy="69" r="4" fill="#1d4ed8"/><text x="27" y="72.5" fill="#94a3b8" font-size="8.8" font-weight="700">5" / 7¼" Grondbaan • Spoor 1</text>
+    </g>
+
+    <!-- Officieel Stoomgroep Zuid N.V.M. Clublogo linksonder op de kaart -->
+    <g filter="url(#cardShadow)" pointer-events="none">
+      <image href="${SGZ_LOGO_DATA_URI}" x="18" y="466" width="114" height="114" preserveAspectRatio="xMidYMid meet"/>
+    </g>
+
+    <!-- Rijrichting pijltjes langs de rode baan -->
+    <g pointer-events="none" fill="#1e3a1e" font-size="9.5" font-weight="800" opacity="0.72">
+      <text x="580" y="69" text-anchor="middle">◀ RIJRICHTING</text>
+      <text x="748" y="308" text-anchor="middle" transform="rotate(-84 748 308)">◀ 350m RONDJE ▶</text>
+    </g>
+  `;
+
+  // Blauwe 5"/7¼" Grondbaan + Draaischijf (7) + Hefbrug (8)
+  document.getElementById('blueTrackLayer').innerHTML = `
+    <g pointer-events="none">
+      <polyline points="${blueLoopPts}" fill="none" stroke="rgba(15,23,42,0.22)" stroke-width="6" stroke-linejoin="round"/>
+      <polyline points="${blueLoopPts}" fill="none" stroke="#1e40af" stroke-width="2.6" stroke-linejoin="round" opacity="0.82"/>
+      <polyline points="${blueYardSpur}" fill="none" stroke="#1e40af" stroke-width="2.4" stroke-linecap="round"/>
+      <polyline points="${blueShedSpur}" fill="none" stroke="#1e40af" stroke-width="2.4" stroke-linecap="round"/>
+      <line x1="712" y1="528" x2="712" y2="536" stroke="#1e40af" stroke-width="2.8"/>
+      ${tt7Spokes}
+      <circle cx="${tt7X}" cy="${tt7Y}" r="11" fill="#94a3b8" stroke="#1e3a8a" stroke-width="1.8"/>
+      <rect x="${tt7X - 10}" y="${tt7Y - 2}" width="20" height="4" rx="1" fill="#1d4ed8" transform="rotate(80 ${tt7X} ${tt7Y})"/>
+      <!-- Hefbrug (8) -->
+      <rect x="${tt7X - 6}" y="${tt7Y + 21}" width="12" height="16" rx="2" fill="#475569" stroke="#cbd5e1" stroke-width="1.2"/>
+    </g>
+  `;
+
+  // 2. LOOPBRUG MET TRAPPEN (BOVEN de treinen zodat locs er echt ONDERDOOR rijden!)
+  document.getElementById('bridgeOverLayer').innerHTML = `
+    <g transform="translate(570, 323)" pointer-events="none">
+      <!-- Zachte schaduw op de rails eronder -->
+      <rect x="-38" y="-5" width="76" height="19" rx="3" fill="rgba(15,23,42,0.34)" transform="translate(3, 5)"/>
+      <!-- Linker trap (richting Station / Spoor 1) -->
+      <rect x="-40" y="-8" width="21" height="16" rx="2" fill="#cbd5e1" stroke="#475569" stroke-width="1.3"/>
+      <g stroke="#64748b" stroke-width="1.2">
+        <line x1="-36" y1="-7" x2="-36" y2="7"/><line x1="-32" y1="-7" x2="-32" y2="7"/>
+        <line x1="-28" y1="-7" x2="-28" y2="7"/><line x1="-24" y1="-7" x2="-24" y2="7"/>
+      </g>
+      <!-- Rechter trap (richting Clubhuis) -->
+      <rect x="19" y="-8" width="21" height="16" rx="2" fill="#cbd5e1" stroke="#475569" stroke-width="1.3"/>
+      <g stroke="#64748b" stroke-width="1.2">
+        <line x1="24" y1="-7" x2="24" y2="7"/><line x1="28" y1="-7" x2="28" y2="7"/>
+        <line x1="32" y1="-7" x2="32" y2="7"/><line x1="36" y1="-7" x2="36" y2="7"/>
+      </g>
+      <!-- Hoofdbrugdek over beide rode sporen -->
+      <rect x="-20" y="-9" width="40" height="18" rx="2" fill="#b08968" stroke="#5c4033" stroke-width="1.4"/>
+      <g stroke="#7f5539" stroke-width="1" opacity="0.65">
+        <line x1="-14" y1="-8" x2="-14" y2="8"/><line x1="-8" y1="-8" x2="-8" y2="8"/>
+        <line x1="-2" y1="-8" x2="-2" y2="8"/><line x1="4" y1="-8" x2="4" y2="8"/>
+        <line x1="10" y1="-8" x2="10" y2="8"/><line x1="16" y1="-8" x2="16" y2="8"/>
+      </g>
+      <!-- Stalen brugleuningen boven en onder -->
+      <line x1="-40" y1="-8.5" x2="40" y2="-8.5" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="-40" y1="8.5"  x2="40" y2="8.5"  stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+  `;
+}
+
+function initStaticSvg() {
+  renderParkBackdrop();
+
+  const fullPts = buildTrackPolyline(0, 0, 1.4);
+  document.getElementById('trackBaseLayer').innerHTML = `
+    <polyline points="${fullPts}" fill="none" stroke="rgba(45,42,38,0.48)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="${fullPts}" fill="none" stroke="rgba(120,104,88,0.55)" stroke-width="6.5" stroke-dasharray="2.5 3.5" stroke-linejoin="round"/>
+  `;
+  document.getElementById('trackRailsLayer').innerHTML = `
+    <polyline points="${fullPts}" fill="none" stroke="#dc2626" stroke-width="2.8" stroke-linejoin="round" opacity="0.94"/>
+  `;
+
+  // 7 Blok-glows (tussen elke 2 opeenvolgende seinen)
+  let glowHtml = '';
+  const nSig = SIGNALS.length;
+  for (let b = 0; b < nSig; b++) {
+    const startM = SIGNALS[b].posM;
+    const endM = SIGNALS[(b + 1) % nSig].posM;
+    const pts = buildTrackPolyline(startM, endM, 1.4);
+    glowHtml += `<polyline id="blkGlow${b}" points="${pts}" fill="none" stroke="rgba(16,232,107,0.22)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+  document.getElementById('blockGlowLayer').innerHTML = glowHtml;
+
+  // Station Water- & Kolenzone markering langs het perron
+  const stPts = buildTrackPolyline(STATION_START_M, STATION_END_M, 1.2);
+  document.getElementById('stationZoneLayer').innerHTML = `
+    <polyline id="stationGlow" points="${stPts}" fill="none" stroke="rgba(56,189,248,0.58)" stroke-width="15" stroke-linecap="round"/>
+    <g transform="translate(492, 434)" filter="url(#cardShadow)" pointer-events="none">
+      <rect x="-43" y="-12" width="86" height="24" rx="6" fill="rgba(11,22,38,0.92)" stroke="#38bdf8" stroke-width="1.4"/>
+      <text x="0" y="3.5" text-anchor="middle" fill="#e0f2fe" font-size="8.4" font-weight="800">💧 Water • 🔥 Kolen</text>
+    </g>
+  `;
+
+  // Stopstrepen dwars over het spoor bij elk van de 7 seinen
+  let barHtml = '';
+  for (const sig of SIGNALS) {
+    const p = getTrackPoint(sig.posM);
+    const x1 = p.x - p.nx * 11, y1 = p.y - p.ny * 11;
+    const x2 = p.x + p.nx * 11, y2 = p.y + p.ny * 11;
+    barHtml += `
+      <g class="clickable-svg" onclick="toggleSignal(${sig.id})" title="Klik op Sein ${sig.key} (${sig.name})">
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="transparent" stroke-width="24"/>
+        <line id="stopBar${sig.id}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+              stroke="#10e86b" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.2" fill="#0f172a" stroke="#fff" stroke-width="1.3"/>
+      </g>
+    `;
+  }
+  document.getElementById('stopBarsLayer').innerHTML = barHtml;
+
+  buildSignalsSvg();
+}
+
+function getSignalCardWidth(sig) {
+  if (signalStyle === 'arm') return sig.isStation ? 140 : 124;
+  return sig.isStation ? 128 : 116;
+}
+
+function buildSignalsSvg() {
+  const layer = document.getElementById('signalsLayer');
+  let html = '';
+
+  for (const sig of SIGNALS) {
+    const p = getTrackPoint(sig.posM);
+    const w = getSignalCardWidth(sig);
+    const h = 48;
+    const x0 = -w / 2;
+    const y0 = -h / 2;
+
+    let indicatorSvg = '';
+    if (signalStyle === 'arm') {
+      // Klassiek mechanisch armsein
+      const postX = x0 + 18;
+      indicatorSvg = `
+        <rect x="${postX - 2}" y="-17" width="4" height="35" rx="1.2" fill="#cbd5e1"/>
+        <polygon points="${postX - 3.5},-17 ${postX},-22 ${postX + 3.5},-17" fill="#94a3b8"/>
+        <g id="armPivot${sig.id}" transform="translate(${postX}, -10) rotate(-45)">
+          <rect x="0" y="-3.2" width="21" height="6.4" rx="1.4" fill="#ef4444" stroke="#fff" stroke-width="1"/>
+          <rect x="13" y="-2.5" width="3.2" height="5" fill="#fff"/>
+        </g>
+        <circle cx="${postX}" cy="-10" r="2.6" fill="#0f172a" stroke="#e2e8f0" stroke-width="1"/>
+      `;
+    } else {
+      // Modern 2-lichts bloksein (Rood / Groen)
+      indicatorSvg = `
+        <rect x="${x0 + 8}" y="-18" width="18" height="36" rx="9" fill="#070a10" stroke="#64748b" stroke-width="1.3"/>
+        <circle id="lampR${sig.id}" cx="${x0 + 17}" cy="-8" r="5.6" fill="#3a1218"/>
+        <circle id="lampG${sig.id}" cx="${x0 + 17}" cy="8"  r="5.6" fill="#10e86b"/>
+      `;
+    }
+
+    const txtX = signalStyle === 'arm' ? (x0 + 44) : (x0 + 32);
+
+    html += `
+      <g>
+        <line id="mastLink${sig.id}" x1="${sig.cardX}" y1="${sig.cardY}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}"
+              stroke="#0f172a" stroke-width="2" stroke-dasharray="3 2" pointer-events="none"/>
+        <g id="mastGrp${sig.id}" class="clickable-svg" transform="translate(${sig.cardX},${sig.cardY})"
+           filter="url(#cardShadow)" onclick="toggleSignal(${sig.id})"
+           title="Klik of druk [${sig.key}] om Sein ${sig.key} (${sig.name}) op Rood/Groen te zetten">
+          <!-- Extra ruime onzichtbare touch-zone voor telefoons -->
+          <rect x="${x0 - 10}" y="${y0 - 10}" width="${w + 20}" height="${h + 20}" rx="14" fill="transparent"/>
+          <rect id="mastBox${sig.id}" x="${x0}" y="${y0}" width="${w}" height="${h}" rx="10"
+                fill="rgba(12,21,35,0.95)" stroke="#15803d" stroke-width="2.2"/>
+          ${indicatorSvg}
+          <text x="${txtX}" y="-7" fill="#fff" font-size="10.2" font-weight="800">[${sig.key}] ${sig.short}</text>
+          <text id="mastState${sig.id}" x="${txtX}" y="8" fill="#86efac" font-size="10.2" font-weight="800" font-family="ui-monospace,Consolas,monospace">GROEN • VRIJ</text>
+          <text x="${txtX}" y="19" fill="#7c93b2" font-size="8" font-family="ui-monospace,Consolas,monospace">Klik / toets ${sig.key}</text>
+        </g>
+      </g>
+    `;
+  }
+
+  layer.innerHTML = html;
+}
+
+function renderSvgDynamic() {
+  // 1. Blok-bezetting berekenen en visualiseren (alle 7 blokken)
+  const nSig = SIGNALS.length;
+  const blockCounts = new Array(nSig).fill(0);
+  for (const tr of game.trains) {
+    for (let b = 0; b < nSig; b++) {
+      const sA = SIGNALS[b].posM;
+      const sB = SIGNALS[(b + 1) % nSig].posM;
+      const bLen = forwardDistM(sA, sB);
+      if (forwardDistM(sA, tr.headPos) < bLen) {
+        blockCounts[b]++;
+        break;
+      }
+    }
+  }
+
+  for (let b = 0; b < nSig; b++) {
+    const gl = document.getElementById(`blkGlow${b}`);
+    if (!gl) continue;
+    if (blockCounts[b] >= 2) {
+      gl.setAttribute('stroke', game.flashPhase ? 'rgba(255,51,68,0.72)' : 'rgba(255,51,68,0.28)');
+    } else if (blockCounts[b] === 1) {
+      gl.setAttribute('stroke', 'rgba(251,191,36,0.34)');
+    } else {
+      gl.setAttribute('stroke', 'rgba(16,232,107,0.18)');
+    }
+  }
+
+  // Station pulse als er een trein tankt!
+  const anyRefilling = game.trains.some(t => t.refilling);
+  const stGlow = document.getElementById('stationGlow');
+  if (stGlow) {
+    stGlow.setAttribute('stroke', anyRefilling
+      ? (game.flashPhase ? 'rgba(56,189,248,0.88)' : 'rgba(16,232,107,0.65)')
+      : 'rgba(56,189,248,0.45)');
+  }
+
+  // 2. Seinen (stopstrepen + kaarten + lampen/armen)
+  for (const sig of game.signals) {
+    const bar = document.getElementById(`stopBar${sig.id}`);
+    const box = document.getElementById(`mastBox${sig.id}`);
+    const st  = document.getElementById(`mastState${sig.id}`);
+    if (bar) {
+      bar.setAttribute('stroke', sig.isRed ? '#ff3344' : '#10e86b');
+      bar.setAttribute('stroke-width', sig.isRed ? '5.2' : '3.2');
+    }
+    if (box) {
+      box.setAttribute('stroke', sig.isRed ? '#ef4444' : '#16a34a');
+      box.setAttribute('fill', sig.isRed ? 'rgba(42,13,20,0.96)' : 'rgba(11,22,36,0.94)');
+    }
+    if (st) {
+      st.textContent = sig.isRed ? (sig.isStation ? 'ROOD • TANKEN' : 'ROOD • STOP') : 'GROEN • VRIJ';
+      st.setAttribute('fill', sig.isRed ? '#fca5a5' : '#86efac');
+    }
+    if (signalStyle === 'arm') {
+      const piv = document.getElementById(`armPivot${sig.id}`);
+      if (piv) {
+        const x0 = -getSignalCardWidth(sig) / 2;
+        piv.setAttribute('transform', `translate(${x0 + 18}, -10) rotate(${(-sig.armAngle).toFixed(1)})`);
+      }
+    } else {
+      const r = document.getElementById(`lampR${sig.id}`);
+      const g = document.getElementById(`lampG${sig.id}`);
+      if (r) {
+        r.setAttribute('fill', sig.isRed ? '#ff2e3b' : '#351016');
+        r.setAttribute('filter', sig.isRed ? 'url(#glowRed)' : '');
+      }
+      if (g) {
+        g.setAttribute('fill', sig.isRed ? '#0b2b1a' : '#10e86b');
+        g.setAttribute('filter', sig.isRed ? '' : 'url(#glowGreen)');
+      }
+    }
+  }
+
+  // 3. Draaischijf & Opstelsporen: toon ALLE nog komende locs van dit level + live aftel-timertje!
+  const travLayer = document.getElementById('traverseLayer');
+  const curLvl = getLevelDef(game.level);
+  const maxLocosLvl = Math.min(curLvl.maxLocos, LOCO_ROSTER.length);
+  let travHtml = '';
+
+  // A. Parkeer alle nog wachtende locomotieven zichtbaar op de opstelsporen rond de draaischijf!
+  const firstSpokeIdx = (game.phase === 'MENU')
+    ? 1
+    : (game.pendingSpawn ? (game.pendingSpawn.rosterIdx + 1) : game.nextRosterIdx);
+
+  for (let idx = firstSpokeIdx; idx < maxLocosLvl; idx++) {
+    const spec = LOCO_ROSTER[idx];
+    const spokeDeg = PARKING_SPOKE_ANGLES[(idx - 1) % PARKING_SPOKE_ANGLES.length];
+    const rad = spokeDeg * Math.PI / 180;
+    const px = TURNTABLE_X + Math.cos(rad) * 31.5;
+    const py = TURNTABLE_Y + Math.sin(rad) * 31.5;
+    const faceInwardDeg = spokeDeg + 180; // Neus wijst netjes richting de draaischijf!
+
+    travHtml += `
+      <g transform="translate(${px.toFixed(1)},${py.toFixed(1)}) rotate(${faceInwardDeg.toFixed(1)})" pointer-events="none">
+        <rect x="-8" y="-4.8" width="16" height="9.6" rx="2.6" fill="rgba(15,23,42,0.28)" transform="translate(1.5,1.8)"/>
+        <rect x="-8" y="-4.8" width="16" height="9.6" rx="2.6" fill="#0f172a" stroke="${spec.color}" stroke-width="2"/>
+        <circle cx="2.2" cy="0" r="2.1" fill="#f59e0b"/>
+        <circle cx="6.5" cy="0" r="1.4" fill="#fef08a" opacity="0.85"/>
+      </g>
+      <g transform="translate(${(TURNTABLE_X + Math.cos(rad) * 44).toFixed(1)},${(TURNTABLE_Y + Math.sin(rad) * 44).toFixed(1)})" pointer-events="none">
+        <circle cx="0" cy="0" r="6.5" fill="rgba(11,22,38,0.9)" stroke="${spec.color}" stroke-width="1.3"/>
+        <text x="0" y="2.8" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="900" font-family="ui-monospace,Consolas,monospace">${idx + 1}</text>
+      </g>
+    `;
+  }
+
+  // B. De eerstvolgende loc staat al op de draaischijf met de aftelring en rijdt bij 0s via de Traverse de baan op!
+  if (game.pendingSpawn && game.phase !== 'MENU') {
+    const ps = game.pendingSpawn;
+    const spec = LOCO_ROSTER[ps.rosterIdx];
+    const tp = getTraversePoint(ps.mergeProgress);
+    const deg = (tp.angle * 180) / Math.PI;
+    const imminent = ps.countdownSec <= 5.0;
+    const ringR = 20;
+    const circ = 2 * Math.PI * ringR;
+    const fracLeft = ps.totalWaitSec > 0 ? Math.max(0, Math.min(1, ps.countdownSec / ps.totalWaitSec)) : 0;
+    const dashOffset = circ * (1 - fracLeft);
+
+    const ringCol = ps.waitingClear ? '#fb923c' : (imminent ? (game.flashPhase ? '#fde047' : '#f59e0b') : '#38bdf8');
+    const pillStroke = ps.waitingClear ? '#fb923c' : (imminent ? '#fde047' : '#38bdf8');
+    const pillBg = imminent ? 'rgba(110,48,12,0.95)' : 'rgba(11,22,38,0.93)';
+    const timeTxt = ps.waitingClear
+      ? '⏳ WACHT OP GAATJE'
+      : (ps.countdownSec > 0
+          ? (imminent ? `⚠️ ${Math.ceil(ps.countdownSec)}s • KOMT!` : `⏱ ${Math.ceil(ps.countdownSec)}s`)
+          : '🚂 RIJDT OP BAAN!');
+
+    const dashedTrail = imminent
+      ? `<polyline points="${TRAVERSE_PATH.map(pt => `${pt.x},${pt.y}`).join(' ')}" fill="none"
+                   stroke="#fde047" stroke-width="4" stroke-dasharray="5 4" opacity="${game.flashPhase ? '0.95' : '0.45'}"/>`
+      : '';
+
+    // Plaats het timer-kaartje netjes links van de draaischijf (vrij van alle 5 bezette opstelsporen!)
+    const badgeX = imminent ? tp.x : 312;
+    const badgeY = imminent ? (tp.y - 22) : 186;
+
+    travHtml += `
+      ${dashedTrail}
+      <!-- Rond aftel-timertje direct om de draaischijf (393, 182)! -->
+      <circle cx="${TURNTABLE_X}" cy="${TURNTABLE_Y}" r="${ringR}" fill="none" stroke="rgba(15,23,42,0.45)" stroke-width="4.2"/>
+      <circle cx="${TURNTABLE_X}" cy="${TURNTABLE_Y}" r="${ringR}" fill="none" stroke="${ringCol}" stroke-width="4"
+              stroke-linecap="round"
+              stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}"
+              transform="rotate(-90 ${TURNTABLE_X} ${TURNTABLE_Y})"/>
+      <!-- De eerstvolgende locomotief klaar op de draaischijf / Traverse -->
+      <g transform="translate(${tp.x.toFixed(1)},${tp.y.toFixed(1)}) rotate(${deg.toFixed(1)})">
+        <rect x="-8.5" y="-5" width="17" height="10" rx="2.5" fill="#0f172a" stroke="${spec.color}" stroke-width="2.1"/>
+        <circle cx="3" cy="0" r="2.2" fill="#f59e0b"/>
+        <circle cx="7" cy="0" r="1.6" fill="#fef08a"/>
+      </g>
+      <!-- Helder timer-label met locnaam naast de draaischijf -->
+      <g transform="translate(${badgeX.toFixed(1)},${badgeY.toFixed(1)})" filter="url(#cardShadow)" pointer-events="none">
+        <rect x="-46" y="-14" width="92" height="28" rx="7" fill="${pillBg}" stroke="${pillStroke}" stroke-width="1.6"/>
+        <circle cx="-37" cy="-4.5" r="3.5" fill="${spec.color}" stroke="#fff" stroke-width="0.9"/>
+        <text x="-30" y="-1.5" fill="#fff" font-size="8.2" font-weight="800">${spec.name}</text>
+        <text x="0" y="10" text-anchor="middle" fill="${imminent ? '#fef08a' : '#bae6fd'}" font-size="8.6" font-weight="900" font-family="ui-monospace,Consolas,monospace">${timeTxt}</text>
+      </g>
+    `;
+  }
+  travLayer.innerHTML = travHtml;
+
+  // 4. Treinen & zwevende water/kolen metertjes naast elke loc!
+  const tLayer = document.getElementById('trainsLayer');
+  const hLayer = document.getElementById('trainHudLayer');
+  let tHtml = '';
+  let hHtml = '';
+
+  for (const tr of game.trains) {
+    const blinkHide = tr.invulnSec > 0 && game.flashPhase;
+    const intervals = getTrainCarIntervals(tr);
+    const clickAttr = tr.stalled ? `onclick="stokeTrain(${tr.id})"` : '';
+
+    for (const car of intervals) {
+      const p = getTrackPoint(car.mid);
+      const deg = (p.angle * 180) / Math.PI;
+      const wPx = Math.max(8, car.len * PX_PER_M);
+      const hPx = car.type === 'loco' ? 10.5 : 8.5;
+
+      let carSvg = '';
+      if (car.type === 'loco') {
+        carSvg = `
+          <rect x="${(-wPx/2).toFixed(1)}" y="${(-hPx/2).toFixed(1)}" width="${wPx.toFixed(1)}" height="${hPx}" rx="3"
+                fill="#0f172a" stroke="${tr.color}" stroke-width="2.1"/>
+          <circle cx="${(wPx * 0.1).toFixed(1)}" cy="0" r="2.3" fill="#f59e0b"/>
+          <circle cx="${(wPx/2 - 1).toFixed(1)}" cy="0" r="1.9" fill="${tr.stalled ? '#64748b' : '#fef08a'}"/>
+        `;
+      } else if (car.type === 'tender') {
+        carSvg = `
+          <rect x="${(-wPx/2).toFixed(1)}" y="${(-hPx/2).toFixed(1)}" width="${wPx.toFixed(1)}" height="${hPx}" rx="2"
+                fill="#1e293b" stroke="${tr.color}" stroke-width="1.5"/>
+        `;
+      } else {
+        carSvg = `
+          <rect x="${(-wPx/2).toFixed(1)}" y="${(-hPx/2).toFixed(1)}" width="${wPx.toFixed(1)}" height="${hPx}" rx="2"
+                fill="${tr.color}" stroke="#fff" stroke-width="1.1"/>
+        `;
+      }
+
+      tHtml += `
+        <g ${tr.stalled ? 'class="clickable-svg"' : ''} ${clickAttr}
+           opacity="${blinkHide ? '0.45' : '1'}"
+           transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) rotate(${deg.toFixed(1)})">
+          ${carSvg}
+        </g>
+      `;
+    }
+
+    // Compact water/kolen metertje naast de locomotief — wijkt slim uit voor ALLE seinkaarten (nooit over Sein 1!)
+    if (game.phase === 'MENU') continue;
+    const hp = getTrackPoint(tr.headPos);
+    // Bij het Station (m=170..216) standaard naar links (perronzijde) plaatsen i.p.v. richting Sein 1!
+    const preferInner = (tr.headPos >= 170 && tr.headPos <= 216);
+    let side = preferInner ? -1 : 1;
+    let mx = hp.x + hp.nx * 25 * side;
+    let my = hp.y + hp.ny * 25 * side;
+
+    const hitsAnySignal = (x, y) => SIGNALS.some(sig => {
+      const halfW = getSignalCardWidth(sig) / 2 + 34;
+      return Math.abs(x - sig.cardX) < halfW && Math.abs(y - sig.cardY) < 40;
+    });
+    if (hitsAnySignal(mx, my)) {
+      const altX = hp.x - hp.nx * 26 * side;
+      const altY = hp.y - hp.ny * 26 * side;
+      if (!hitsAnySignal(altX, altY)) {
+        mx = altX;
+        my = altY;
+      }
+    }
+    mx = Math.max(36, Math.min(986, mx));
+    my = Math.max(22, Math.min(578, my));
+
+    const waterLow = tr.water < 25;
+    const coalLow  = tr.coal < 25;
+    const isCrit   = waterLow || coalLow || tr.stalled || tr.dangerNear;
+    const borderCol = tr.dangerNear ? '#ff3344'
+                    : tr.stalled ? '#fb923c'
+                    : tr.refilling ? '#38bdf8'
+                    : (isCrit && game.flashPhase ? '#ff3344' : tr.color);
+
+    const wW = Math.max(0, Math.min(34, (tr.water / 100) * 34));
+    const cW = Math.max(0, Math.min(34, (tr.coal / 100) * 34));
+
+    let extraBadge = '';
+    if (tr.stalled) {
+      extraBadge = `
+        <g class="clickable-svg" onclick="stokeTrain(${tr.id})" transform="translate(0, -18)">
+          <rect x="-38" y="-9" width="76" height="16" rx="5" fill="#c2410c" stroke="#fde047" stroke-width="1.3"/>
+          <text x="0" y="2.5" text-anchor="middle" fill="#fff" font-size="8.2" font-weight="800">🔥 KLIK: STOOK!</text>
+        </g>
+      `;
+    } else if (tr.dangerNear) {
+      extraBadge = `
+        <g transform="translate(0, -18)" pointer-events="none">
+          <rect x="-32" y="-9" width="64" height="15" rx="5" fill="#b91c1c" stroke="#fecaca" stroke-width="1.2"/>
+          <text x="0" y="2" text-anchor="middle" fill="#fff" font-size="8.2" font-weight="800">⚠️ PAS OP!</text>
+        </g>
+      `;
+    } else if (tr.refilling && tr.water >= 99.9 && tr.coal >= 99.9) {
+      extraBadge = `
+        <g transform="translate(0, -18)" pointer-events="none">
+          <rect x="-30" y="-9" width="60" height="15" rx="5" fill="#065f46" stroke="#34d399" stroke-width="1.2"/>
+          <text x="0" y="2" text-anchor="middle" fill="#d1fae5" font-size="8.2" font-weight="800">✅ VOL!</text>
+        </g>
+      `;
+    } else if (tr.refilling) {
+      extraBadge = `
+        <g transform="translate(0, -18)" pointer-events="none">
+          <rect x="-32" y="-9" width="64" height="15" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+          <text x="0" y="2" text-anchor="middle" fill="#e0f2fe" font-size="8" font-weight="800">💧🔥 TANKEN</text>
+        </g>
+      `;
+    }
+
+    hHtml += `
+      <g transform="translate(${mx.toFixed(1)},${my.toFixed(1)})" ${tr.stalled ? `class="clickable-svg" onclick="stokeTrain(${tr.id})"` : 'pointer-events="none"'}>
+        ${extraBadge}
+        <rect x="-28" y="-11" width="56" height="22" rx="6" fill="rgba(8,13,22,0.92)" stroke="${borderCol}" stroke-width="${isCrit ? '1.8' : '1.3'}"/>
+        <text x="-23" y="3" fill="#fff" font-size="8.5" font-weight="900" font-family="ui-monospace,Consolas,monospace">#${tr.id}</text>
+        <!-- Water meter -->
+        <rect x="-9" y="-6.5" width="34" height="5" rx="2.5" fill="#0a1628"/>
+        <rect x="-9" y="-6.5" width="${wW.toFixed(1)}" height="5" rx="2.5" fill="${waterLow ? '#ff3344' : '#38bdf8'}"/>
+        <!-- Coal meter -->
+        <rect x="-9" y="1.5" width="34" height="5" rx="2.5" fill="#1e120a"/>
+        <rect x="-9" y="1.5" width="${cW.toFixed(1)}" height="5" rx="2.5" fill="${coalLow ? '#ff3344' : '#fb923c'}"/>
+      </g>
+    `;
+  }
+
+  tLayer.innerHTML = tHtml;
+  hLayer.innerHTML = hHtml;
+
+  // 5. Stoomwolkjes & explosie-vonken
+  let effHtml = game.steamPuffs.map(sf =>
+    `<circle cx="${sf.x.toFixed(1)}" cy="${sf.y.toFixed(1)}" r="${sf.r.toFixed(1)}" fill="${sf.colorPrefix}${Math.max(0, sf.alpha).toFixed(2)})"/>`
+  ).join('');
+  effHtml += game.bursts.map(bt =>
+    `<circle cx="${bt.x.toFixed(1)}" cy="${bt.y.toFixed(1)}" r="${bt.r.toFixed(1)}" fill="${bt.color}" opacity="${Math.max(0, bt.life / bt.maxLife).toFixed(2)}"/>`
+  ).join('');
+  document.getElementById('effectsLayer').innerHTML = effHtml;
+
+  // 6. Floating Score/Status Popups (extra opvallende badge voor +100 rondjes!)
+  document.getElementById('popupsLayer').innerHTML = game.popups.map(pp => {
+    const op = Math.max(0, Math.min(1, pp.life / (pp.maxLife * 0.55)));
+    if (pp.big) {
+      const w = Math.max(76, pp.text.length * 7.6 + 16);
+      return `
+        <g transform="translate(${pp.x.toFixed(1)},${pp.y.toFixed(1)})" opacity="${op.toFixed(2)}" filter="url(#cardShadow)" pointer-events="none">
+          <rect x="${(-w/2).toFixed(1)}" y="-12" width="${w.toFixed(1)}" height="22" rx="11"
+                fill="rgba(7,14,24,0.95)" stroke="${pp.color}" stroke-width="1.8"/>
+          <text x="0" y="3" text-anchor="middle" fill="${pp.color}" font-size="12" font-weight="900" font-family="ui-monospace,Consolas,monospace">${pp.text}</text>
+        </g>
+      `;
+    }
+    return `
+      <g transform="translate(${pp.x.toFixed(1)},${pp.y.toFixed(1)})" opacity="${op.toFixed(2)}" pointer-events="none">
+        <text x="0" y="0" text-anchor="middle" fill="#070b12" stroke="#070b12" stroke-width="3.5" font-size="11.5" font-weight="900">${pp.text}</text>
+        <text x="0" y="0" text-anchor="middle" fill="${pp.color}" font-size="11.5" font-weight="900">${pp.text}</text>
+      </g>
+    `;
+  }).join('');
+}
+
+// ============================================================================
+// 8. UI PANELS (SEINHUIS KNOPPEN, LOCOMOTIEVENLIJST, HUD)
+// ============================================================================
+function renderLeversPanel() {
+  const grid = document.getElementById('leverGrid');
+  grid.innerHTML = game.signals.map(sig => `
+    <button type="button" class="lever-btn ${sig.isRed ? 'is-red' : ''} ${sig.isStation ? 'is-station' : ''}"
+            onclick="toggleSignal(${sig.id})">
+      <div class="lv-top">
+        <span class="lv-key">${sig.key}</span>
+        <span class="lv-lamp"></span>
+      </div>
+      <div class="lv-name">${sig.isStation ? 'Station 💧🔥' : sig.name}</div>
+      <div class="lv-state">${sig.isRed ? 'ROOD (STOP)' : 'GROEN'}</div>
+    </button>
+  `).join('');
+}
+
+function renderLocosPanel() {
+  const box = document.getElementById('locosList');
+  const badge = document.getElementById('locoCountBadge');
+  const lvl = getLevelDef(game.level);
+  if (badge) badge.textContent = `${game.trains.length} / ${lvl.maxLocos}`;
+
+  if (game.trains.length === 0) {
+    box.innerHTML = `<div style="text-align:center;padding:18px 8px;color:var(--text-muted);font-size:12px;border:1px dashed var(--border);border-radius:10px">Start het spel om de eerste stoomloc op de baan te zetten!</div>`;
+    return;
+  }
+
+  box.innerHTML = game.trains.map(tr => {
+    const wPct = Math.round(tr.water);
+    const cPct = Math.round(tr.coal);
+    const cls = tr.stalled ? 'stalled'
+              : tr.refilling ? 'refill'
+              : (tr.water < 25 || tr.coal < 25 || tr.dangerNear) ? 'crit'
+              : (tr.water < 45 || tr.coal < 45) ? 'warn' : '';
+    const statTxt = tr.stalled ? '🪵 Vuur uit!'
+                  : tr.refilling ? (wPct >= 100 && cPct >= 100 ? '✅ Vol! (Zet S1 Groen)' : '💧🔥 Tanken...')
+                  : tr.stoppedAtSignal >= 0 ? `🛑 Wacht Sein ${tr.stoppedAtSignal + 1}`
+                  : tr.dangerNear ? '⚠️ Dicht op voorganger!'
+                  : `${(tr.scaleKmh * game.tempo).toFixed(1)} km/u`;
+
+    return `
+      <div class="loco-card ${cls}">
+        <div class="loco-top">
+          <div class="loco-name">
+            <span class="loco-dot" style="background:${tr.color}"></span>
+            <span>#${tr.id} ${tr.name}</span>
+          </div>
+          <div class="loco-status">🏁${tr.laps} • ${statTxt}</div>
+        </div>
+        <div class="meter-row">
+          <span>💧</span>
+          <div class="meter-track"><div class="meter-fill ${wPct < 25 ? 'low' : 'water'}" style="width:${wPct}%"></div></div>
+          <span style="text-align:right;color:${wPct < 25 ? '#fca5a5' : '#bae6fd'}">${wPct}%</span>
+        </div>
+        <div class="meter-row">
+          <span>🔥</span>
+          <div class="meter-track"><div class="meter-fill ${cPct < 25 ? 'low' : 'coal'}" style="width:${cPct}%"></div></div>
+          <span style="text-align:right;color:${cPct < 25 ? '#fca5a5' : '#fed7aa'}">${cPct}%</span>
+        </div>
+        ${tr.stalled ? `<button type="button" class="stoke-btn" onclick="stokeTrain(${tr.id})">🔥 Klik om vuur aan te stoken!</button>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function updateHudNumbers() {
+  const sc = Math.floor(game.score);
+  const lvl = getLevelDef(game.level);
+  const lvlSc = Math.min(lvl.targetScore, Math.floor(game.levelScore));
+  const pct = Math.max(0, Math.min(100, (game.levelScore / lvl.targetScore) * 100));
+
+  document.getElementById('hudLevel').textContent = game.level;
+  document.getElementById('hudScore').textContent = sc;
+  document.getElementById('hudLaps').textContent = game.laps;
+  document.getElementById('hudTempo').textContent = `${game.tempo.toFixed(2)}×`;
+  document.getElementById('hudBest').textContent = Math.max(bestScore, sc);
+
+  const barTitle = document.getElementById('lvlBarTitle');
+  const barFill  = document.getElementById('lvlBarFill');
+  const barPts   = document.getElementById('lvlBarPts');
+  if (barTitle) barTitle.textContent = `Level ${lvl.level} — ${lvl.title}`;
+  if (barFill)  barFill.style.width = `${pct.toFixed(1)}%`;
+  if (barPts)   barPts.textContent = `${lvlSc} / ${lvl.targetScore} pt`;
+}
+
+// ============================================================================
+// 9. MAIN ANIMATION LOOP
+// ============================================================================
+let lastTs = performance.now();
+let uiSyncAcc = 0;
+
+function mainLoop(now) {
+  const dtSec = Math.min(0.08, (now - lastTs) / 1000);
+  lastTs = now;
+
+  game.flashPhase = Math.floor(now / 360) % 2 === 0;
+
+  stepGame(dtSec);
+  renderSvgDynamic();
+
+  uiSyncAcc += dtSec;
+  if (uiSyncAcc >= 0.14) {
+    uiSyncAcc = 0;
+    if (game.phase === 'PLAYING') {
+      updateHudNumbers();
+      renderLocosPanel();
+    }
+  }
+
+  requestAnimationFrame(mainLoop);
+}
+
+// ============================================================================
+// 10. BOOT
+// ============================================================================
+const hdrLogo = document.getElementById('headerLogoImg');
+if (hdrLogo) hdrLogo.src = SGZ_LOGO_DATA_URI;
+detectFileShareSupport();
+syncPlayerNameInputs();
+initStaticSvg();
+renderLevelPicker();
+renderLeversPanel();
+renderLocosPanel();
+updateHudNumbers();
+renderSvgDynamic();
+requestAnimationFrame(mainLoop);
+</script>
+</body>
+</html>
