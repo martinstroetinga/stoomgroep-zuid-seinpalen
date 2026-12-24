@@ -34,110 +34,184 @@
 
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-  body {
+  html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
     font-family: var(--sans);
-    background: var(--bg);
+    background: #bedaa4;
     color: var(--text);
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    overflow-x: hidden;
     user-select: none;
     -webkit-user-select: none;
     touch-action: manipulation;
-    padding-bottom: env(safe-area-inset-bottom);
   }
 
-  /* ===== HEADER ===== */
-  header {
-    background: linear-gradient(180deg, #142134 0%, #0e1726 100%);
-    border-bottom: 1px solid var(--border);
-    padding: 10px 16px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    position: sticky;
-    top: 0;
-    z-index: 40;
-  }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .brand-badge {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: #0f172a;
-    border: 1.5px solid rgba(254, 240, 138, 0.55);
-    display: grid;
-    place-items: center;
+  /* ===== PURE FULLSCREEN GAME STAGE ===== */
+  .fullscreen-stage {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
     overflow: hidden;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.45);
-    flex-shrink: 0;
+    background: linear-gradient(135deg, #cde4b5 0%, #bedaa4 55%, #aecf93 100%);
   }
-  .brand-badge img {
+
+  #gameSvg {
     width: 100%;
     height: 100%;
-    object-fit: contain;
     display: block;
-  }
-  .brand h1 {
-    font-size: 15.5px;
-    font-weight: 800;
-    color: #fff;
-    letter-spacing: 0.2px;
-  }
-  .brand p {
-    font-size: 11.5px;
-    color: var(--text-dim);
+    overflow: visible;
+    touch-action: manipulation;
   }
 
-  /* HUD Stats */
-  .hud-strip {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
+  .clickable-svg {
+    cursor: pointer;
+    touch-action: manipulation;
   }
-  .hud-pill {
-    background: #0a1019;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 4px 10px;
+  .clickable-svg:hover {
+    filter: brightness(1.13);
+  }
+
+  /* ===== FLOATING IN-WINDOW HUD (LINKSBOVEN & RECHTSBOVEN) ===== */
+  .hud-float-left {
+    position: fixed;
+    top: calc(10px + env(safe-area-inset-top));
+    left: calc(12px + env(safe-area-inset-left));
+    z-index: 40;
+    background: rgba(10, 17, 29, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1.5px solid rgba(54, 80, 120, 0.85);
+    border-radius: 14px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hud-metrics {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 8px;
+  }
+
+  .hud-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-width: 68px;
+    padding: 0 9px;
     font-variant-numeric: tabular-nums;
+    border-right: 1px solid rgba(54, 80, 120, 0.45);
   }
-  .hud-pill .lbl {
-    font-size: 9.5px;
+  .hud-item:last-child { border-right: none; }
+  .hud-item .lbl {
+    font-size: 9px;
     text-transform: uppercase;
     letter-spacing: 0.6px;
-    color: var(--text-muted);
-    font-weight: 700;
-  }
-  .hud-pill .val {
-    font-size: 15px;
+    color: var(--text-dim);
     font-weight: 800;
+    line-height: 1.1;
+  }
+  .hud-item .val {
+    font-size: 16px;
+    font-weight: 900;
     font-family: var(--mono);
     color: #fff;
-    line-height: 1.2;
+    line-height: 1.25;
   }
-  .hud-pill.score .val { color: var(--green); transition: transform 0.16s ease, color 0.16s ease; }
-  .hud-pill.score.pop { border-color: var(--green); box-shadow: 0 0 14px rgba(16,232,107,0.45); }
-  .hud-pill.score.pop .val { transform: scale(1.16); color: #bbf7d0; }
-  .hud-pill.level .val { color: #fde047; }
-  .hud-pill.best { cursor: pointer; transition: border-color 0.14s, transform 0.12s; }
-  .hud-pill.best:hover { border-color: var(--yellow); transform: translateY(-1px); }
-  .hud-pill.best .val { color: var(--yellow); }
-  .hud-pill.tempo .val { color: var(--blue); }
+  .hud-item.level .val { color: #fde047; }
+  .hud-item.tempo .val { color: var(--blue); }
+  .hud-item.score .val { color: var(--green); transition: transform 0.16s ease, color 0.16s ease; }
+  .hud-item.score.pop .val { transform: scale(1.2); color: #bbf7d0; }
+  .hud-item.best {
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 0.14s;
+  }
+  .hud-item.best:hover { background: rgba(255, 190, 11, 0.14); }
+  .hud-item.best .val { color: var(--yellow); }
+
+  .hud-prog-bar {
+    height: 4px;
+    width: 100%;
+    background: rgba(15, 23, 42, 0.9);
+  }
+  .hud-prog-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #0ea5e9, #10e86b);
+    transition: width 0.22s ease-out;
+    box-shadow: 0 0 8px rgba(16, 232, 107, 0.55);
+  }
+
+  .hud-float-right {
+    position: fixed;
+    top: calc(10px + env(safe-area-inset-top));
+    right: calc(12px + env(safe-area-inset-right));
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(54, 80, 120, 0.85);
+    background: rgba(10, 17, 29, 0.86);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #e8eef7;
+    font-size: 17px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
+    transition: transform 0.12s, background 0.14s, border-color 0.14s;
+    touch-action: manipulation;
+  }
+  .icon-btn:hover { background: rgba(24, 38, 60, 0.95); border-color: var(--blue); transform: translateY(-1px); }
+  .icon-btn:active { transform: scale(0.95); }
+
+  /* ===== BUTTONS & SHARED CONTROLS (OVERLAYS) ===== */
+  .btn {
+    border: 1px solid var(--border-bright);
+    background: var(--bg-card);
+    color: var(--text);
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.14s;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+  .btn:hover { background: var(--bg-card-hover); border-color: #4b6fa3; }
+  .btn:active { transform: translateY(1px); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #0f8a4c, #0a6335);
+    border-color: rgba(16,232,107,0.55);
+    color: #ecfdf5;
+    box-shadow: 0 4px 16px rgba(16,232,107,0.22);
+  }
+  .btn-primary:hover { background: linear-gradient(135deg, #13a35a, #0e7841); }
+
+  .btn-brass {
+    background: linear-gradient(135deg, #92400e, #6b2e0c);
+    border-color: rgba(251,191,36,0.5);
+    color: #fef3c7;
+  }
+  .btn-brass:hover { background: linear-gradient(135deg, #b45309, #78350f); }
 
   /* Naam & Highscore opslaan als afbeelding */
   .score-export-box {
@@ -201,47 +275,6 @@
     display: block;
   }
 
-  /* Level Progress Bar langs bovenkant kaart */
-  .level-progress-wrap {
-    background: rgba(8,13,22,0.92);
-    border-bottom: 1px solid var(--border);
-    padding: 5px 14px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 11.5px;
-    font-variant-numeric: tabular-nums;
-  }
-  .level-progress-title {
-    font-weight: 800;
-    color: #fde68a;
-    white-space: nowrap;
-  }
-  .level-progress-track {
-    flex: 1;
-    height: 9px;
-    background: #0a1220;
-    border-radius: 99px;
-    border: 1px solid var(--border);
-    overflow: hidden;
-  }
-  .level-progress-fill {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, #0ea5e9, #10e86b);
-    border-radius: 99px;
-    transition: width 0.2s ease-out;
-    box-shadow: 0 0 10px rgba(16,232,107,0.45);
-  }
-  .level-progress-pts {
-    font-family: var(--mono);
-    font-weight: 800;
-    color: #86efac;
-    white-space: nowrap;
-    min-width: 92px;
-    text-align: right;
-  }
-
   /* Level selector pills op startmenu */
   .level-picker {
     display: flex;
@@ -274,20 +307,14 @@
     cursor: pointer;
     transition: all 0.14s;
   }
-  .lvl-pill:hover:not(:disabled) {
-    border-color: var(--blue);
-    color: #fff;
-  }
+  .lvl-pill:hover:not(:disabled) { border-color: var(--blue); color: #fff; }
   .lvl-pill.active {
     background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
     border-color: var(--blue);
     color: #fff;
     box-shadow: 0 0 12px rgba(56,189,248,0.3);
   }
-  .lvl-pill:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-  }
+  .lvl-pill:disabled { opacity: 0.35; cursor: not-allowed; }
 
   .next-lvl-preview {
     background: rgba(13, 61, 37, 0.45);
@@ -300,393 +327,13 @@
   }
   .next-lvl-preview b { color: #fff; }
 
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    flex-wrap: wrap;
-  }
-
-  .btn {
-    border: 1px solid var(--border-bright);
-    background: var(--bg-card);
-    color: var(--text);
-    padding: 7px 11px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    transition: all 0.14s;
-    white-space: nowrap;
-    touch-action: manipulation;
-  }
-  .btn:hover { background: var(--bg-card-hover); border-color: #4b6fa3; }
-  .btn:active { transform: translateY(1px); }
-
-  .btn-primary {
-    background: linear-gradient(135deg, #0f8a4c, #0a6335);
-    border-color: rgba(16,232,107,0.55);
-    color: #ecfdf5;
-    box-shadow: 0 4px 16px rgba(16,232,107,0.22);
-  }
-  .btn-primary:hover { background: linear-gradient(135deg, #13a35a, #0e7841); }
-
-  .btn-brass {
-    background: linear-gradient(135deg, #92400e, #6b2e0c);
-    border-color: rgba(251,191,36,0.5);
-    color: #fef3c7;
-  }
-  .btn-brass:hover { background: linear-gradient(135deg, #b45309, #78350f); }
-
-  .btn-sm { padding: 5px 9px; font-size: 11.5px; }
-
-  /* ===== MAIN GAME LAYOUT ===== */
-  main {
-    max-width: 1420px;
-    width: 100%;
-    margin: 0 auto;
-    padding: 12px 14px 20px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 310px;
-    gap: 12px;
-    align-items: start;
-    flex: 1;
-  }
-
-  @media (max-width: 1080px) {
-    main {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  /* ===== MAP STAGE ===== */
-  .stage-column {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-width: 0;
-  }
-
-  .stage-card {
-    background: var(--bg-elev);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    overflow: hidden;
-    box-shadow: 0 10px 34px rgba(0,0,0,0.42);
-    position: relative;
-  }
-
-  .stage-topbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 14px;
-    background: rgba(10,16,26,0.85);
-    border-bottom: 1px solid var(--border);
-    font-size: 12px;
-  }
-
-  .event-ticker {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 600;
-    color: #dbeafe;
-    min-width: 0;
-    flex: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .event-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--green);
-    box-shadow: 0 0 8px var(--green);
-    flex-shrink: 0;
-  }
-  .event-dot.warn { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); animation: pulse 0.8s infinite; }
-  .event-dot.danger { background: var(--red); box-shadow: 0 0 10px var(--red); animation: pulse 0.45s infinite; }
-
-  @keyframes pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.35; transform: scale(0.8); }
-  }
-
-  .next-train-badge {
-    font-family: var(--mono);
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #fde68a;
-    background: rgba(120,53,15,0.42);
-    border: 1px solid rgba(251,191,36,0.4);
-    padding: 3px 9px;
-    border-radius: 999px;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .stage-wrap {
-    position: relative;
-    background: #dbe8d0;
-    overflow: hidden;
-  }
-
-  #gameSvg {
-    width: 100%;
-    height: auto;
-    display: block;
-    max-height: calc(100vh - 220px);
-    touch-action: manipulation;
-  }
-
-  .clickable-svg {
-    cursor: pointer;
-    touch-action: manipulation;
-  }
-  .clickable-svg:hover {
-    filter: brightness(1.13);
-  }
-
-  /* ===== SEINHUIS LEVER PANEL (6 BIG BUTTONS UNDER MAP) ===== */
-  .lever-bar {
-    background: var(--bg-elev);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 10px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .lever-bar-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 11px;
-    color: var(--text-dim);
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    font-weight: 700;
-  }
-  .lever-grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 6px;
-  }
-  @media (max-width: 820px) {
-    .lever-grid {
-      grid-template-columns: repeat(4, 1fr);
-    }
-  }
-  @media (max-width: 480px) {
-    .lever-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  .lever-btn {
-    border: 2px solid #166534;
-    background: linear-gradient(180deg, #103a24 0%, #0a2517 100%);
-    color: #dcfce7;
-    border-radius: 10px;
-    padding: 8px 6px;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    transition: all 0.12s;
-    position: relative;
-    touch-action: manipulation;
-  }
-  .lever-btn:hover { filter: brightness(1.16); transform: translateY(-1px); }
-  .lever-btn:active { transform: translateY(1px); }
-  .lever-btn.is-red {
-    border-color: #dc2626;
-    background: linear-gradient(180deg, #5c141c 0%, #380b11 100%);
-    color: #fee2e2;
-    box-shadow: 0 0 14px rgba(255,51,68,0.28);
-  }
-  .lever-btn.is-station {
-    box-shadow: inset 0 0 0 1px rgba(56,189,248,0.45);
-  }
-  .lever-btn .lv-top {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 11px;
-    font-weight: 800;
-  }
-  .lever-btn .lv-key {
-    font-family: var(--mono);
-    font-size: 10px;
-    padding: 1px 5px;
-    border-radius: 4px;
-    background: rgba(0,0,0,0.45);
-    color: #cbd5e1;
-  }
-  .lever-btn .lv-lamp {
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    background: var(--green);
-    box-shadow: 0 0 8px var(--green);
-  }
-  .lever-btn.is-red .lv-lamp {
-    background: var(--red);
-    box-shadow: 0 0 9px var(--red);
-  }
-  .lever-btn .lv-name {
-    font-size: 11px;
-    font-weight: 700;
-    text-align: center;
-    line-height: 1.15;
-  }
-  .lever-btn .lv-state {
-    font-family: var(--mono);
-    font-size: 10px;
-    font-weight: 800;
-    opacity: 0.92;
-  }
-
-  /* ===== RIGHT SIDEBAR: LOCOMOTIVES & TIPS ===== */
-  .side-panel {
-    background: var(--bg-elev);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-  .side-head {
-    padding: 10px 13px;
-    background: rgba(10,16,26,0.75);
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 13px;
-    font-weight: 800;
-  }
-  .side-body {
-    padding: 10px 11px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .loco-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 8px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    transition: border-color 0.2s, background 0.2s;
-  }
-  .loco-card.warn { border-color: var(--yellow); }
-  .loco-card.crit {
-    border-color: var(--red);
-    background: rgba(127,29,29,0.28);
-  }
-  .loco-card.refill {
-    border-color: var(--blue);
-    background: rgba(14,58,89,0.34);
-  }
-  .loco-card.stalled {
-    border-color: var(--coal);
-    background: rgba(124,45,18,0.4);
-  }
-
-  .loco-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .loco-name {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12.5px;
-    font-weight: 800;
-  }
-  .loco-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-  .loco-status {
-    font-size: 10.5px;
-    font-family: var(--mono);
-    color: var(--text-dim);
-    text-align: right;
-  }
-
-  .meter-row {
-    display: grid;
-    grid-template-columns: 16px 1fr 34px;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-    font-family: var(--mono);
-  }
-  .meter-track {
-    height: 7px;
-    background: #09101a;
-    border-radius: 99px;
-    overflow: hidden;
-    border: 1px solid rgba(255,255,255,0.06);
-  }
-  .meter-fill {
-    height: 100%;
-    border-radius: 99px;
-    transition: width 0.08s linear;
-  }
-  .meter-fill.water { background: linear-gradient(90deg, #0284c7, #38bdf8); }
-  .meter-fill.coal  { background: linear-gradient(90deg, #ea580c, #fbbf24); }
-  .meter-fill.low   { background: linear-gradient(90deg, #dc2626, #ff4d5a); }
-
-  .stoke-btn {
-    width: 100%;
-    border: 1px solid var(--coal);
-    background: linear-gradient(135deg, #c2410c, #9a3412);
-    color: #fff;
-    font-size: 11.5px;
-    font-weight: 800;
-    padding: 6px 8px;
-    border-radius: 7px;
-    cursor: pointer;
-    animation: pulse 0.7s infinite;
-  }
-  .stoke-btn:hover { filter: brightness(1.15); }
-
-  .mini-legend {
-    background: rgba(10,16,25,0.65);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 9px 10px;
-    font-size: 11.5px;
-    color: var(--text-dim);
-    line-height: 1.45;
-  }
-  .mini-legend b { color: var(--text); }
-  .mini-legend ul { padding-left: 15px; margin-top: 4px; display: flex; flex-direction: column; gap: 3px; }
-
   /* ===== OVERLAYS (START / PAUSE / GAME OVER / RECORD) ===== */
   .stage-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(7, 12, 21, 0.84);
+    background: rgba(7, 12, 21, 0.78);
     backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -712,27 +359,10 @@
     flex-direction: column;
     gap: 13px;
   }
-  .overlay-card h2 {
-    font-size: 22px;
-    font-weight: 900;
-    color: #fff;
-    letter-spacing: 0.2px;
-  }
-  .overlay-sub {
-    font-size: 13px;
-    color: var(--text-dim);
-    line-height: 1.45;
-  }
+  .overlay-card h2 { font-size: 22px; font-weight: 900; color: #fff; letter-spacing: 0.2px; }
+  .overlay-sub { font-size: 13px; color: var(--text-dim); line-height: 1.45; }
 
-  .rules-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    text-align: left;
-  }
-  @media (max-width: 540px) {
-    .rules-grid { grid-template-columns: 1fr; }
-  }
+  .rules-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: left; }
   .rule-box {
     background: rgba(9,15,24,0.72);
     border: 1px solid var(--border);
@@ -745,13 +375,7 @@
   .rule-box .ico { font-size: 18px; margin-bottom: 3px; display: block; }
   .rule-box b { color: #fff; display: block; margin-bottom: 2px; font-size: 12px; }
 
-  .choice-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-  }
+  .choice-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
   .seg-group {
     display: inline-flex;
     background: #0a1019;
@@ -777,11 +401,7 @@
     box-shadow: inset 0 0 0 1px rgba(56,189,248,0.5);
   }
 
-  .score-summary {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
+  .score-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .score-box {
     background: rgba(9,15,24,0.78);
     border: 1px solid var(--border);
@@ -811,70 +431,25 @@
     justify-content: center;
   }
 
-  /* ===== MOBILE PORTRAIT OPTIMIZATION (<= 768px) ===== */
+  /* ===== MOBILE TWEAKS ===== */
   @media (max-width: 768px) {
-    header {
-      position: static;
-      padding: 7px 10px;
-      gap: 6px;
+    .hud-float-left {
+      top: calc(6px + env(safe-area-inset-top));
+      left: calc(6px + env(safe-area-inset-left));
+      border-radius: 11px;
     }
-    .brand { gap: 7px; }
-    .brand-badge { width: 30px; height: 30px; }
-    .brand p { display: none; }
-    .brand h1 { font-size: 13.5px; }
+    .hud-metrics { padding: 4px 5px; gap: 0; }
+    .hud-item { padding: 0 6px; }
+    .hud-item .lbl { font-size: 7.5px; }
+    .hud-item .val { font-size: 13px; }
 
-    .header-actions { gap: 5px; }
-    .header-actions .btn-sm { padding: 6px 8px; font-size: 11px; min-height: 32px; }
-
-    .hud-strip {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 5px;
+    .hud-float-right {
+      top: calc(6px + env(safe-area-inset-top));
+      right: calc(6px + env(safe-area-inset-right));
+      gap: 4px;
     }
-    .hud-pill { min-width: 0; padding: 3px 4px; border-radius: 8px; }
-    .hud-pill .lbl { font-size: 8.5px; letter-spacing: 0.3px; }
-    .hud-pill .val { font-size: 12.5px; }
+    .icon-btn { width: 34px; height: 34px; font-size: 15px; border-radius: 9px; }
 
-    main { padding: 6px 6px 18px; gap: 8px; }
-    .stage-column { gap: 7px; }
-    .stage-card { border-radius: 10px; }
-    .stage-topbar { padding: 5px 9px; font-size: 11px; gap: 6px; }
-    .next-train-badge { display: none; }
-    .level-progress-wrap { padding: 4px 9px; gap: 7px; font-size: 10.5px; }
-    .level-progress-pts { min-width: 70px; }
-    #gameSvg { max-height: none; }
-
-    /* Ergonomisch 4-op-4 duim-raster onder de kaart: Sein 1 (Station) extra breed! */
-    .lever-bar { padding: 7px; border-radius: 11px; gap: 5px; }
-    .lever-bar-head { display: none; }
-    .lever-grid {
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-    }
-    .lever-btn {
-      min-height: 54px;
-      padding: 6px 4px;
-      border-radius: 10px;
-      justify-content: center;
-    }
-    .lever-btn.is-station { grid-column: span 2; }
-    .lever-btn .lv-key { display: none; }
-    .lever-btn .lv-name { font-size: 11.5px; }
-    .lever-btn .lv-state { font-size: 9.5px; }
-
-    /* Locomotieven in overzichtelijk 2-koloms raster onder de knoppen */
-    #locosList {
-      display: grid !important;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 7px !important;
-    }
-    .loco-card { padding: 7px 8px; gap: 4px; }
-    .loco-name { font-size: 11.5px; }
-    .loco-status { font-size: 9.5px; }
-    .stoke-btn { min-height: 36px; font-size: 11px; }
-
-    /* Overlays & formulier: voorkom iOS Safari auto-zoom (min 16px) */
     .overlay-card { padding: 15px 14px; gap: 10px; border-radius: 14px; }
     .overlay-card h2 { font-size: 18px; }
     .overlay-sub { font-size: 12px; }
@@ -889,49 +464,12 @@
     .start-cta { min-height: 46px; font-size: 14.5px; }
   }
 
-  /* ===== MOBILE LANDSCAPE (TELEFOON DWARS = HANDHELD GAMEMODUS!) ===== */
   @media (max-height: 520px) and (orientation: landscape) {
-    header {
-      position: static;
-      padding: 4px 10px;
-      gap: 6px;
-    }
-    .brand h1 { font-size: 12.5px; }
-    .brand p { display: none; }
-    .brand-badge { width: 26px; height: 26px; }
-    .hud-strip { width: auto; display: flex; gap: 5px; }
-    .hud-pill { min-width: 48px; padding: 2px 6px; }
-    .hud-pill .lbl { font-size: 8px; }
-    .hud-pill .val { font-size: 11.5px; }
-    .header-actions .btn-sm { padding: 4px 7px; font-size: 10.5px; min-height: 28px; }
-
-    main {
-      padding: 4px 8px 8px;
-      gap: 8px;
-      grid-template-columns: 1fr;
-    }
-    .stage-column {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 216px;
-      gap: 8px;
-      align-items: stretch;
-    }
-    .stage-topbar { display: none; }
-    .level-progress-wrap { padding: 3px 8px; font-size: 10px; }
-    #gameSvg { max-height: calc(100dvh - 76px); }
-
-    .lever-bar { padding: 6px; justify-content: center; }
-    .lever-bar-head { display: none; }
-    .lever-grid {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 5px;
-    }
-    .lever-btn { min-height: 44px; padding: 4px; }
-    .lever-btn.is-station { grid-column: span 2; }
-    .lever-btn .lv-key { display: none; }
-    .lever-btn .lv-name { font-size: 10.5px; }
-    .lever-btn .lv-state { font-size: 9px; }
-
+    .hud-float-left { top: 5px; left: calc(6px + env(safe-area-inset-left)); }
+    .hud-float-right { top: 5px; right: calc(6px + env(safe-area-inset-right)); gap: 4px; }
+    .icon-btn { width: 32px; height: 32px; font-size: 14px; }
+    .hud-item { padding: 0 6px; }
+    .hud-item .val { font-size: 12.5px; }
     .overlay-card { padding: 12px 14px; gap: 8px; max-width: 540px; }
     .rules-grid { grid-template-columns: repeat(3, 1fr); }
     .rule-box { display: block; padding: 6px 7px; font-size: 10.5px; }
@@ -940,68 +478,42 @@
 </head>
 <body>
 
-<header>
-  <div class="brand">
-    <div class="brand-badge"><img id="headerLogoImg" alt="Stoomgroep Zuid"></div>
-    <div>
-      <h1>Stoomgroep Zuid — Seinhuis Spel</h1>
-      <p>350 m Hogebaan Breda • Handmatige Blokseinen • Water &amp; Kolen Management</p>
-    </div>
-  </div>
-
-  <div class="hud-strip">
-    <div class="hud-pill level">
-      <span class="lbl">Level</span>
-      <span class="val" id="hudLevel">1</span>
-    </div>
-    <div class="hud-pill score" id="hudScorePill">
-      <span class="lbl">Totaal</span>
-      <span class="val" id="hudScore">0</span>
-    </div>
-    <div class="hud-pill">
-      <span class="lbl">Rondjes</span>
-      <span class="val" id="hudLaps">0</span>
-    </div>
-    <div class="hud-pill tempo">
-      <span class="lbl">Snelheid</span>
-      <span class="val" id="hudTempo">0.50×</span>
-    </div>
-    <div class="hud-pill best" onclick="openRecordCardModal()" title="Klik om je highscore-plaatje te bekijken of op te slaan">
-      <span class="lbl">Record 🏆</span>
-      <span class="val" id="hudBest">0</span>
-    </div>
-  </div>
-
-  <div class="header-actions">
-    <button class="btn btn-sm" id="btnSignalStyle" onclick="toggleSignalStyle()" title="Wissel tussen moderne lichtseinen en klassieke armseinen">🚦 Lichtseinen</button>
-    <button class="btn btn-sm" id="btnSound" onclick="toggleSound()" title="Geluid aan/uit">🔊 Geluid</button>
-    <button class="btn btn-sm" id="btnPause" onclick="togglePause()">⏸ Pauze</button>
-    <button class="btn btn-sm btn-brass" onclick="openStartMenu()" title="Terug naar menu / opnieuw starten">🔄 Nieuw</button>
-  </div>
-</header>
-
-<main>
-  <!-- LINKERKOLOM: BREDA BAANKAART + SEINHUIS HANDELS -->
-  <div class="stage-column">
-    <div class="stage-card">
-      <div class="stage-topbar">
-        <div class="event-ticker">
-          <span class="event-dot" id="tickerDot"></span>
-          <span id="tickerText">Klaar voor vertrek! Klik op een sein (of toets 1–7) om het op Rood of Groen te zetten.</span>
-        </div>
-        <div class="next-train-badge" id="nextTrainBadge">🚂 Loc 1 klaar op baan</div>
+<div class="fullscreen-stage">
+  <!-- COMPACTE ZWEVENDE HUD IN HET VENSTER: LEVEL, SNELHEID, SCORE & RECORD -->
+  <div class="hud-float-left">
+    <div class="hud-metrics">
+      <div class="hud-item level">
+        <span class="lbl" id="hudLvlSub">Level</span>
+        <span class="val" id="hudLevel">1</span>
       </div>
-
-      <div class="level-progress-wrap">
-        <span class="level-progress-title" id="lvlBarTitle">Level 1 — Ochtendstook</span>
-        <div class="level-progress-track">
-          <div class="level-progress-fill" id="lvlBarFill"></div>
-        </div>
-        <span class="level-progress-pts" id="lvlBarPts">0 / 500 pt</span>
+      <div class="hud-item tempo">
+        <span class="lbl">Snelheid</span>
+        <span class="val" id="hudTempo">0.48×</span>
       </div>
+      <div class="hud-item score" id="hudScorePill">
+        <span class="lbl" id="hudScoreSub">0 / 400</span>
+        <span class="val" id="hudScore">0</span>
+      </div>
+      <div class="hud-item best" onclick="openRecordCardModal()" title="Klik om je highscore-plaatje te bekijken of op te slaan">
+        <span class="lbl">Record 🏆</span>
+        <span class="val" id="hudBest">0</span>
+      </div>
+    </div>
+    <div class="hud-prog-bar">
+      <div class="hud-prog-fill" id="lvlBarFill"></div>
+    </div>
+  </div>
 
-      <div class="stage-wrap">
-        <svg id="gameSvg" viewBox="0 0 1024 600" xmlns="http://www.w3.org/2000/svg">
+  <!-- COMPACTE ICON-KNOPJES RECHTSBOVEN IN HET VENSTER -->
+  <div class="hud-float-right">
+    <button type="button" class="icon-btn" id="btnFullscreen" onclick="toggleFullscreen()" title="Volledig scherm (toets F)">⛶</button>
+    <button type="button" class="icon-btn" id="btnSignalStyle" onclick="toggleSignalStyle()" title="Wissel Lichtseinen / Armseinen">🚦</button>
+    <button type="button" class="icon-btn" id="btnSound" onclick="toggleSound()" title="Geluid aan/uit">🔊</button>
+    <button type="button" class="icon-btn" id="btnPause" onclick="togglePause()" title="Pauze (Spatie)">⏸</button>
+    <button type="button" class="icon-btn" onclick="openStartMenu()" title="Menu / Levels">🏠</button>
+  </div>
+
+  <svg id="gameSvg" viewBox="0 0 1024 600" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="grassBg" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="#cde4b5"/>
@@ -1083,7 +595,7 @@
               <div class="rule-box">
                 <span class="ico">🚦</span>
                 <b>Bedien 7 blokseinen</b>
-                Klik op een sein op de kaart, druk op de knoppen onderaan, of gebruik toets <b>1–7</b>.
+                Tik of klik direct op een sein op de kaart (of gebruik toets <b>1–7</b> op het toetsenbord).
               </div>
               <div class="rule-box">
                 <span class="ico">💧🔥</span>
@@ -1223,39 +735,7 @@
             </div>
           </div>
         </div>
-      </div>
-    </div>
-
-    <!-- SEINHUIS HANDELS (7 GROTE KNOPPEN ONDER DE KAART) -->
-    <div class="lever-bar">
-      <div class="lever-bar-head">
-        <span>🎛️ Seinhuis Bedieningspaneel (Klik of druk toets 1 t/m 7)</span>
-        <span style="color:var(--blue)">💧🔥 Station = Sein 1 op ROOD • Sein 6 vóór de Traverse!</span>
-      </div>
-      <div class="lever-grid" id="leverGrid"></div>
-    </div>
-  </div>
-
-  <!-- RECHTERKOLOM: ACTIEVE LOCOMOTIEVEN & STATIONSINFO -->
-  <aside class="side-panel">
-    <div class="side-head">
-      <span>🚂 Locomotieven op de baan</span>
-      <span id="locoCountBadge" style="font-size:11.5px;font-family:var(--mono);color:var(--blue)">0 / 6</span>
-    </div>
-    <div class="side-body">
-      <div id="locosList" style="display:flex;flex-direction:column;gap:8px;"></div>
-
-      <div class="mini-legend">
-        <b>💡 Baanmeester-tips:</b>
-        <ul>
-          <li><b>💧 Water</b> daalt door het rijden (harder = sneller leeg). <b>0% = drooggekookt!</b></li>
-          <li><b>🔥 Kolen</b> branden altijd rustig door, ook bij stilstand. <b>0% = loc valt stil</b> — klik erop om bij te stoken!</li>
-          <li>Staat er iemand te tanken in het <b>Station (Sein 1)</b>? Houd de volgende trein dan tegen bij <b>Sein 7 (Loopbrug)</b> — en houd ruimte vrij bij <b>Sein 6</b> als er een nieuwe loc via de <b>Traverse</b> komt!</li>
-        </ul>
-      </div>
-    </div>
-  </aside>
-</main>
+</div>
 
 <script>
 // ============================================================================
@@ -1841,7 +1321,7 @@ function setSignalStyle(style) {
     b.classList.toggle('active', b.dataset.style === style);
   });
   const btn = document.getElementById('btnSignalStyle');
-  if (btn) btn.textContent = signalStyle === 'arm' ? '🚩 Armseinen' : '🚦 Lichtseinen';
+  if (btn) btn.textContent = signalStyle === 'arm' ? '🚩' : '🚦';
   buildSignalsSvg();
   renderSvgDynamic();
 }
@@ -1853,19 +1333,45 @@ function toggleSignalStyle() {
 function toggleSound() {
   soundEnabled = !soundEnabled;
   const btn = document.getElementById('btnSound');
-  if (btn) btn.textContent = soundEnabled ? '🔊 Geluid' : '🔇 Stil';
+  if (btn) btn.textContent = soundEnabled ? '🔊' : '🔇';
   if (soundEnabled) ensureAudio();
 }
+
+function toggleFullscreen() {
+  const doc = document;
+  const el = doc.documentElement;
+  if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) req.call(el).catch?.(() => {});
+  } else {
+    const ex = doc.exitFullscreen || doc.webkitExitFullscreen;
+    if (ex) ex.call(doc).catch?.(() => {});
+  }
+}
+
+function syncFullscreenIcon() {
+  const btn = document.getElementById('btnFullscreen');
+  if (!btn) return;
+  const canFs = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+  if (!canFs) { btn.style.display = 'none'; return; }
+  const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  btn.textContent = isFs ? '🗗' : '⛶';
+  btn.title = isFs ? 'Volledig scherm verlaten (Esc / F)' : 'Volledig scherm (F)';
+}
+document.addEventListener('fullscreenchange', syncFullscreenIcon);
+document.addEventListener('webkitfullscreenchange', syncFullscreenIcon);
 
 function togglePause() {
   if (game.phase === 'PLAYING') {
     game.phase = 'PAUSED';
     document.getElementById('pauseOverlay').classList.remove('hidden');
-    document.getElementById('btnPause').textContent = '▶ Hervat';
+    const bp = document.getElementById('btnPause');
+    if (bp) bp.textContent = '▶';
   } else if (game.phase === 'PAUSED') {
     game.phase = 'PLAYING';
     document.getElementById('pauseOverlay').classList.add('hidden');
-    document.getElementById('btnPause').textContent = '⏸ Pauze';
+    const bp = document.getElementById('btnPause');
+    if (bp) bp.textContent = '⏸';
   }
 }
 
@@ -1881,10 +1387,9 @@ function openStartMenu() {
   document.getElementById('levelCompleteOverlay').classList.add('hidden');
   document.getElementById('gameOverOverlay').classList.add('hidden');
   document.getElementById('recordCardOverlay').classList.add('hidden');
-  document.getElementById('btnPause').textContent = '⏸ Pauze';
+  const bp = document.getElementById('btnPause');
+  if (bp) bp.textContent = '⏸';
   renderLevelPicker();
-  renderLeversPanel();
-  renderLocosPanel();
 }
 
 function saveBestRecordIfHigher(scoreVal, lvlVal, lapsVal) {
@@ -1960,7 +1465,8 @@ function startLevel(lvlNum) {
   document.getElementById('levelCompleteOverlay').classList.add('hidden');
   document.getElementById('gameOverOverlay').classList.add('hidden');
   document.getElementById('recordCardOverlay').classList.add('hidden');
-  document.getElementById('btnPause').textContent = '⏸ Pauze';
+  const bp = document.getElementById('btnPause');
+  if (bp) bp.textContent = '⏸';
 
   setTicker(`Level ${lvl.level} (${lvl.title}) gestart! Haal ${lvl.targetScore} punten — zet Sein 1 op ROOD om te tanken.`, 'ok');
   updateHudNumbers();
@@ -2421,6 +1927,9 @@ document.addEventListener('keydown', (e) => {
       e.preventDefault();
       togglePause();
     }
+  } else if (e.key === 'f' || e.key === 'F') {
+    e.preventDefault();
+    toggleFullscreen();
   } else if (e.key === 'Escape') {
     const rc = document.getElementById('recordCardOverlay');
     if (rc && !rc.classList.contains('hidden')) {
@@ -2987,8 +2496,8 @@ function renderParkBackdrop() {
   ].join('');
 
   document.getElementById('parkBackdropLayer').innerHTML = `
-    <!-- Basis parkgras -->
-    <rect x="0" y="0" width="1024" height="600" fill="url(#grassBg)"/>
+    <!-- Basis parkgras (extra ruim zodat fullscreen op elk schermformaat naadloos groen blijft!) -->
+    <rect x="-1800" y="-1200" width="4600" height="3000" fill="url(#grassBg)"/>
 
     <!-- Subtiele verhoogde gras-talud/dijk rond het spoorterrein -->
     <polygon points="${blueLoopPts}" fill="url(#bermGrad)" stroke="rgba(76,120,54,0.22)" stroke-width="10" stroke-linejoin="round"/>
@@ -3111,18 +2620,12 @@ function renderParkBackdrop() {
       <text x="762" y="551" text-anchor="middle" fill="#475569" font-size="8" font-weight="800">Opslagloods</text>
     </g>
 
-    <!-- Boompjes & struiken -->
+    <!-- Boompjes & struiken (inclusief extra parkgroen rechtsboven waar de legenda stond) -->
     ${trees}
-
-    <!-- Strak club- & parkbordje rechtsboven -->
-    <g transform="translate(808, 18)" filter="url(#cardShadow)" pointer-events="none">
-      <rect x="0" y="0" width="198" height="86" rx="11" fill="rgba(12,21,35,0.92)" stroke="#365078" stroke-width="1.6"/>
-      <text x="12" y="21" fill="#fef08a" font-size="11.5" font-weight="900">🚂 STOOMGROEP ZUID</text>
-      <text x="12" y="34" fill="#94a3b8" font-size="9" font-weight="700">Breda • 350 m Hogebaan</text>
-      <line x1="12" y1="42" x2="186" y2="42" stroke="#253652" stroke-width="1"/>
-      <circle cx="18" cy="54" r="4" fill="#ef4444"/><text x="27" y="57.5" fill="#e2e8f0" font-size="9" font-weight="700">3,5" / 5" Hogebaan (Speelbaan)</text>
-      <circle cx="18" cy="69" r="4" fill="#1d4ed8"/><text x="27" y="72.5" fill="#94a3b8" font-size="8.8" font-weight="700">5" / 7¼" Grondbaan • Spoor 1</text>
-    </g>
+    ${svgTree(868, 62, 22, 1)}
+    ${svgTree(928, 72, 19, 0)}
+    ${svgTree(972, 108, 17, 2)}
+    ${svgBush(824, 96, 10)}
 
     <!-- Officieel Stoomgroep Zuid N.V.M. Clublogo linksonder op de kaart -->
     <g filter="url(#cardShadow)" pointer-events="none">
@@ -3283,8 +2786,8 @@ function buildSignalsSvg() {
         <g id="mastGrp${sig.id}" class="clickable-svg" transform="translate(${sig.cardX},${sig.cardY})"
            filter="url(#cardShadow)" onclick="toggleSignal(${sig.id})"
            title="Klik of druk [${sig.key}] om Sein ${sig.key} (${sig.name}) op Rood/Groen te zetten">
-          <!-- Extra ruime onzichtbare touch-zone voor telefoons -->
-          <rect x="${x0 - 10}" y="${y0 - 10}" width="${w + 20}" height="${h + 20}" rx="14" fill="transparent"/>
+          <!-- Extra ruime onzichtbare touch-zone voor telefoons & fullscreen -->
+          <rect x="${x0 - 14}" y="${y0 - 14}" width="${w + 28}" height="${h + 28}" rx="16" fill="transparent"/>
           <rect id="mastBox${sig.id}" x="${x0}" y="${y0}" width="${w}" height="${h}" rx="10"
                 fill="rgba(12,21,35,0.95)" stroke="#15803d" stroke-width="2.2"/>
           ${indicatorSvg}
@@ -3545,9 +3048,10 @@ function renderSvgDynamic() {
     let extraBadge = '';
     if (tr.stalled) {
       extraBadge = `
-        <g class="clickable-svg" onclick="stokeTrain(${tr.id})" transform="translate(0, -18)">
-          <rect x="-38" y="-9" width="76" height="16" rx="5" fill="#c2410c" stroke="#fde047" stroke-width="1.3"/>
-          <text x="0" y="2.5" text-anchor="middle" fill="#fff" font-size="8.2" font-weight="800">🔥 KLIK: STOOK!</text>
+        <g class="clickable-svg" onclick="stokeTrain(${tr.id})" transform="translate(0, -21)">
+          <rect x="-50" y="-16" width="100" height="32" rx="10" fill="transparent"/>
+          <rect x="-42" y="-10" width="84" height="19" rx="6" fill="#c2410c" stroke="#fde047" stroke-width="1.6"/>
+          <text x="0" y="3" text-anchor="middle" fill="#fff" font-size="8.8" font-weight="900">🔥 TIK: STOOK!</text>
         </g>
       `;
     } else if (tr.dangerNear) {
@@ -3623,71 +3127,10 @@ function renderSvgDynamic() {
 }
 
 // ============================================================================
-// 8. UI PANELS (SEINHUIS KNOPPEN, LOCOMOTIEVENLIJST, HUD)
+// 8. COMPACTE FLOATING HUD IN HET VENSTER
 // ============================================================================
-function renderLeversPanel() {
-  const grid = document.getElementById('leverGrid');
-  grid.innerHTML = game.signals.map(sig => `
-    <button type="button" class="lever-btn ${sig.isRed ? 'is-red' : ''} ${sig.isStation ? 'is-station' : ''}"
-            onclick="toggleSignal(${sig.id})">
-      <div class="lv-top">
-        <span class="lv-key">${sig.key}</span>
-        <span class="lv-lamp"></span>
-      </div>
-      <div class="lv-name">${sig.isStation ? 'Station 💧🔥' : sig.name}</div>
-      <div class="lv-state">${sig.isRed ? 'ROOD (STOP)' : 'GROEN'}</div>
-    </button>
-  `).join('');
-}
-
-function renderLocosPanel() {
-  const box = document.getElementById('locosList');
-  const badge = document.getElementById('locoCountBadge');
-  const lvl = getLevelDef(game.level);
-  if (badge) badge.textContent = `${game.trains.length} / ${lvl.maxLocos}`;
-
-  if (game.trains.length === 0) {
-    box.innerHTML = `<div style="text-align:center;padding:18px 8px;color:var(--text-muted);font-size:12px;border:1px dashed var(--border);border-radius:10px">Start het spel om de eerste stoomloc op de baan te zetten!</div>`;
-    return;
-  }
-
-  box.innerHTML = game.trains.map(tr => {
-    const wPct = Math.round(tr.water);
-    const cPct = Math.round(tr.coal);
-    const cls = tr.stalled ? 'stalled'
-              : tr.refilling ? 'refill'
-              : (tr.water < 25 || tr.coal < 25 || tr.dangerNear) ? 'crit'
-              : (tr.water < 45 || tr.coal < 45) ? 'warn' : '';
-    const statTxt = tr.stalled ? '🪵 Vuur uit!'
-                  : tr.refilling ? (wPct >= 100 && cPct >= 100 ? '✅ Vol! (Zet S1 Groen)' : '💧🔥 Tanken...')
-                  : tr.stoppedAtSignal >= 0 ? `🛑 Wacht Sein ${tr.stoppedAtSignal + 1}`
-                  : tr.dangerNear ? '⚠️ Dicht op voorganger!'
-                  : `${(tr.scaleKmh * game.tempo).toFixed(1)} km/u`;
-
-    return `
-      <div class="loco-card ${cls}">
-        <div class="loco-top">
-          <div class="loco-name">
-            <span class="loco-dot" style="background:${tr.color}"></span>
-            <span>#${tr.id} ${tr.name}</span>
-          </div>
-          <div class="loco-status">🏁${tr.laps} • ${statTxt}</div>
-        </div>
-        <div class="meter-row">
-          <span>💧</span>
-          <div class="meter-track"><div class="meter-fill ${wPct < 25 ? 'low' : 'water'}" style="width:${wPct}%"></div></div>
-          <span style="text-align:right;color:${wPct < 25 ? '#fca5a5' : '#bae6fd'}">${wPct}%</span>
-        </div>
-        <div class="meter-row">
-          <span>🔥</span>
-          <div class="meter-track"><div class="meter-fill ${cPct < 25 ? 'low' : 'coal'}" style="width:${cPct}%"></div></div>
-          <span style="text-align:right;color:${cPct < 25 ? '#fca5a5' : '#fed7aa'}">${cPct}%</span>
-        </div>
-        ${tr.stalled ? `<button type="button" class="stoke-btn" onclick="stokeTrain(${tr.id})">🔥 Klik om vuur aan te stoken!</button>` : ''}
-      </div>
-    `;
-  }).join('');
-}
+function renderLeversPanel() {}
+function renderLocosPanel() {}
 
 function updateHudNumbers() {
   const sc = Math.floor(game.score);
@@ -3695,18 +3138,21 @@ function updateHudNumbers() {
   const lvlSc = Math.min(lvl.targetScore, Math.floor(game.levelScore));
   const pct = Math.max(0, Math.min(100, (game.levelScore / lvl.targetScore) * 100));
 
-  document.getElementById('hudLevel').textContent = game.level;
-  document.getElementById('hudScore').textContent = sc;
-  document.getElementById('hudLaps').textContent = game.laps;
-  document.getElementById('hudTempo').textContent = `${game.tempo.toFixed(2)}×`;
-  document.getElementById('hudBest').textContent = Math.max(bestScore, sc);
+  const elLvl = document.getElementById('hudLevel');
+  const elLvlSub = document.getElementById('hudLvlSub');
+  const elSc = document.getElementById('hudScore');
+  const elScSub = document.getElementById('hudScoreSub');
+  const elTmp = document.getElementById('hudTempo');
+  const elBest = document.getElementById('hudBest');
+  const barFill = document.getElementById('lvlBarFill');
 
-  const barTitle = document.getElementById('lvlBarTitle');
-  const barFill  = document.getElementById('lvlBarFill');
-  const barPts   = document.getElementById('lvlBarPts');
-  if (barTitle) barTitle.textContent = `Level ${lvl.level} — ${lvl.title}`;
-  if (barFill)  barFill.style.width = `${pct.toFixed(1)}%`;
-  if (barPts)   barPts.textContent = `${lvlSc} / ${lvl.targetScore} pt`;
+  if (elLvl) elLvl.textContent = game.level;
+  if (elLvlSub) elLvlSub.textContent = `Lvl (${lvl.title.split(' ')[0]})`;
+  if (elSc) elSc.textContent = sc;
+  if (elScSub) elScSub.textContent = `${lvlSc}/${lvl.targetScore}`;
+  if (elTmp) elTmp.textContent = `${game.tempo.toFixed(2)}×`;
+  if (elBest) elBest.textContent = Math.max(bestScore, sc);
+  if (barFill) barFill.style.width = `${pct.toFixed(1)}%`;
 }
 
 // ============================================================================
@@ -3729,7 +3175,6 @@ function mainLoop(now) {
     uiSyncAcc = 0;
     if (game.phase === 'PLAYING') {
       updateHudNumbers();
-      renderLocosPanel();
     }
   }
 
@@ -3739,14 +3184,11 @@ function mainLoop(now) {
 // ============================================================================
 // 10. BOOT
 // ============================================================================
-const hdrLogo = document.getElementById('headerLogoImg');
-if (hdrLogo) hdrLogo.src = SGZ_LOGO_DATA_URI;
 detectFileShareSupport();
+syncFullscreenIcon();
 syncPlayerNameInputs();
 initStaticSvg();
 renderLevelPicker();
-renderLeversPanel();
-renderLocosPanel();
 updateHudNumbers();
 renderSvgDynamic();
 requestAnimationFrame(mainLoop);
