@@ -513,7 +513,7 @@
     <button type="button" class="icon-btn" onclick="openStartMenu()" title="Menu / Levels">🏠</button>
   </div>
 
-  <svg id="gameSvg" viewBox="0 0 1024 600" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+  <svg id="gameSvg" viewBox="90 8 784 528" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="grassBg" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="#cde4b5"/>
@@ -610,11 +610,6 @@
             </div>
 
             <div class="choice-row">
-              <div class="seg-group" id="diffSelector">
-                <button type="button" class="seg-btn" data-diff="easy" onclick="selectDifficulty('easy')">😌 Rustig</button>
-                <button type="button" class="seg-btn active" data-diff="normal" onclick="selectDifficulty('normal')">🚂 Normaal</button>
-                <button type="button" class="seg-btn" data-diff="hard" onclick="selectDifficulty('hard')">🔥 Spitsuur</button>
-              </div>
               <div class="seg-group" id="styleSelector">
                 <button type="button" class="seg-btn active" data-style="light" onclick="setSignalStyle('light')">🚦 Lichtseinen</button>
                 <button type="button" class="seg-btn" data-style="arm" onclick="setSignalStyle('arm')">🚩 Armseinen</button>
@@ -829,11 +824,11 @@ function buildTrackPolyline(mStart, mEnd, stepM = 1.4) {
 // 2. 7 HANDMATIGE BLOKSEINEN & STATION / TRAVERSE CONFIGURATIE
 // ============================================================================
 const SIGNALS = [
-  { id: 0, key: '1', name: 'Station',      short: 'STATION 💧🔥', posM: 201, cardX: 652, cardY: 404, isStation: true },
-  { id: 1, key: '2', name: 'Zuidbocht',    short: 'ZUIDBOCHT',    posM: 256, cardX: 836, cardY: 466, isStation: false },
+  { id: 0, key: '1', name: 'Station',      short: 'STATION 💧🔥', posM: 201, cardX: 656, cardY: 404, isStation: true },
+  { id: 1, key: '2', name: 'Zuidbocht',    short: 'ZUIDBOCHT',    posM: 256, cardX: 804, cardY: 472, isStation: false },
   { id: 2, key: '3', name: 'Clubhuis',     short: 'CLUBHUIS',     posM: 314, cardX: 636, cardY: 192, isStation: false },
   { id: 3, key: '4', name: 'Noordbaan',    short: 'NOORDBAAN',    posM: 18,  cardX: 488, cardY: 130, isStation: false },
-  { id: 4, key: '5', name: 'Blinde Bocht', short: 'BLINDE BOCHT', posM: 84,  cardX: 152, cardY: 196, isStation: false },
+  { id: 4, key: '5', name: 'Blinde Bocht', short: 'BLINDE BOCHT', posM: 84,  cardX: 162, cardY: 196, isStation: false },
   { id: 5, key: '6', name: 'Traverse',     short: 'TRAVERSE',     posM: 123, cardX: 316, cardY: 334, isStation: false },
   { id: 6, key: '7', name: 'Loopbrug',     short: 'LOOPBRUG',     posM: 174, cardX: 460, cardY: 336, isStation: false },
 ];
@@ -944,37 +939,22 @@ const LOCO_ROSTER = [
   },
 ];
 
-const DIFFICULTIES = {
-  easy: {
-    label: 'Rustig',
-    speedScale: 0.86,
-    drainScale: 0.82,
-    refillPerSec: 185, // Heel even stilstaan = direct vol!
-  },
-  normal: {
-    label: 'Normaal',
-    speedScale: 1.0,
-    drainScale: 1.0,
-    refillPerSec: 170, // ~0.55 sec van bijna leeg naar 100%!
-  },
-  hard: {
-    label: 'Spitsuur',
-    speedScale: 1.15,
-    drainScale: 1.16,
-    refillPerSec: 160,
-  },
-};
+const REFILL_PER_SEC = 175; // Heel even stil staan in het Station = direct vol!
 
-// Level-opbouw: +100 pt per voltooid rondje per loc (+50 tankbonus in Station)
-// Level 1 is lekker rustig; Level 5-6 komt overeen met het pittige tempo!
+// Eén eerlijke, geleidelijke leercurve voor iedereen (+100 pt per rondje, +50 tankbonus):
+// Oneven levels (3, 5, 7, 9) voegen rustig 1 extra loc toe (+0.04x snelheid);
+// Even levels (2, 4, 6, 8, 10) verhogen met hetzelfde aantal locs rustig het tempo!
 const LEVEL_DEFS = [
-  { level: 1, title: 'Ochtendstook',        speedMult: 0.48, drainMult: 0.54, maxLocos: 2, spawnTimes: [30],                  targetScore: 400  },
-  { level: 2, title: 'Zondagochtend',       speedMult: 0.58, drainMult: 0.64, maxLocos: 3, spawnTimes: [26, 60],              targetScore: 600  },
-  { level: 3, title: 'Koffietijd Clubhuis', speedMult: 0.68, drainMult: 0.74, maxLocos: 3, spawnTimes: [23, 52],              targetScore: 800  },
-  { level: 4, title: 'Drukke Middag',       speedMult: 0.80, drainMult: 0.84, maxLocos: 4, spawnTimes: [20, 46, 76],          targetScore: 1000 },
-  { level: 5, title: 'Publieksdag',         speedMult: 0.92, drainMult: 0.94, maxLocos: 5, spawnTimes: [18, 42, 68, 98],      targetScore: 1300 },
-  { level: 6, title: 'Zomer-Spitsuur',      speedMult: 1.04, drainMult: 1.04, maxLocos: 6, spawnTimes: [16, 38, 62, 88, 118], targetScore: 1600 },
-  { level: 7, title: 'Stoomfestival Breda', speedMult: 1.16, drainMult: 1.14, maxLocos: 6, spawnTimes: [14, 34, 56, 80, 106], targetScore: 2000 },
+  { level: 1,  title: 'Ochtendstook',        speedMult: 0.50, drainMult: 0.55, maxLocos: 2, spawnTimes: [28],                  targetScore: 400  },
+  { level: 2,  title: 'Zondagochtend',       speedMult: 0.58, drainMult: 0.60, maxLocos: 2, spawnTimes: [24],                  targetScore: 500  },
+  { level: 3,  title: 'Koffietijd Clubhuis', speedMult: 0.62, drainMult: 0.65, maxLocos: 3, spawnTimes: [24, 54],              targetScore: 700  },
+  { level: 4,  title: 'Middagrit',           speedMult: 0.70, drainMult: 0.70, maxLocos: 3, spawnTimes: [22, 48],              targetScore: 900  },
+  { level: 5,  title: 'Zonnige Zondag',      speedMult: 0.74, drainMult: 0.75, maxLocos: 4, spawnTimes: [20, 44, 72],          targetScore: 1100 },
+  { level: 6,  title: 'Drukke Middag',       speedMult: 0.81, drainMult: 0.80, maxLocos: 4, spawnTimes: [18, 40, 66],          targetScore: 1300 },
+  { level: 7,  title: 'Publieksdag',         speedMult: 0.85, drainMult: 0.85, maxLocos: 5, spawnTimes: [18, 38, 62, 90],      targetScore: 1500 },
+  { level: 8,  title: 'Zomer-Spitsuur',      speedMult: 0.92, drainMult: 0.90, maxLocos: 5, spawnTimes: [16, 35, 58, 84],      targetScore: 1800 },
+  { level: 9,  title: 'Stoomfestival Breda', speedMult: 0.96, drainMult: 0.95, maxLocos: 6, spawnTimes: [16, 34, 54, 76, 102], targetScore: 2100 },
+  { level: 10, title: 'Meester-Baanmeester', speedMult: 1.04, drainMult: 1.00, maxLocos: 6, spawnTimes: [15, 32, 50, 72, 96],  targetScore: 2400 },
 ];
 
 function getLevelDef(lvlNum) {
@@ -982,12 +962,12 @@ function getLevelDef(lvlNum) {
   const extra = lvlNum - LEVEL_DEFS.length;
   return {
     level: lvlNum,
-    title: `Meester-Baanmeester ${extra}`,
-    speedMult: +(1.26 + (extra - 1) * 0.08).toFixed(2),
-    drainMult: +(1.20 + (extra - 1) * 0.06).toFixed(2),
+    title: `Grootmeester ${extra}`,
+    speedMult: +(1.04 + extra * 0.05).toFixed(2),
+    drainMult: +(1.00 + extra * 0.04).toFixed(2),
     maxLocos: 6,
-    spawnTimes: [13, 30, 50, 72, 96],
-    targetScore: 2400 + (extra - 1) * 400,
+    spawnTimes: [14, 30, 48, 68, 90],
+    targetScore: 2400 + extra * 300,
   };
 }
 
@@ -1087,12 +1067,11 @@ const STORAGE_LVL_KEY = 'sgz_seinhuis_maxlvl_v1';
 const STORAGE_NAME_KEY = 'sgz_seinhuis_name_v1';
 const STORAGE_META_KEY = 'sgz_seinhuis_bestmeta_v1';
 
-let difficultyKey = 'normal';
 let signalStyle = 'light'; // 'light' | 'arm'
 let bestScore = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10) || 0;
 let maxUnlockedLevel = Math.max(1, parseInt(localStorage.getItem(STORAGE_LVL_KEY) || '1', 10) || 1);
 let playerName = (localStorage.getItem(STORAGE_NAME_KEY) || '').trim();
-let bestMeta = { level: maxUnlockedLevel, laps: 0, diff: 'Normaal', style: 'Lichtseinen' };
+let bestMeta = { level: maxUnlockedLevel, laps: 0, style: 'Lichtseinen' };
 try {
   const savedMeta = JSON.parse(localStorage.getItem(STORAGE_META_KEY) || 'null');
   if (savedMeta && typeof savedMeta === 'object') bestMeta = { ...bestMeta, ...savedMeta };
@@ -1263,14 +1242,6 @@ function stokeTrain(trainId) {
   renderLocosPanel();
 }
 
-function selectDifficulty(diff) {
-  difficultyKey = diff;
-  document.querySelectorAll('#diffSelector .seg-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.diff === diff);
-  });
-  renderLevelPicker();
-}
-
 function selectStartLevel(lvlNum) {
   if (lvlNum > maxUnlockedLevel) return;
   selectedStartLevel = lvlNum;
@@ -1281,7 +1252,7 @@ function renderLevelPicker() {
   const pillsBox = document.getElementById('levelPills');
   const desc = document.getElementById('startLevelDesc');
   const btn = document.getElementById('btnStartMain');
-  const shownMax = Math.max(7, maxUnlockedLevel);
+  const shownMax = Math.max(10, maxUnlockedLevel);
   if (selectedStartLevel > maxUnlockedLevel) selectedStartLevel = maxUnlockedLevel;
 
   if (pillsBox) {
@@ -1298,7 +1269,7 @@ function renderLevelPicker() {
   }
 
   const def = getLevelDef(selectedStartLevel);
-  const effSpd = (def.speedMult * DIFFICULTIES[difficultyKey].speedScale).toFixed(2);
+  const effSpd = def.speedMult.toFixed(2);
   if (desc) {
     desc.textContent = `Level ${def.level} — ${def.title} • Max ${def.maxLocos} locs • Snelheid ${effSpd}× • Doel: ${def.targetScore} pt`;
   }
@@ -1309,7 +1280,7 @@ function renderLevelPicker() {
   if (recBtn) recBtn.style.display = bestScore > 0 ? 'inline-flex' : 'none';
   if (game.phase === 'MENU') {
     game.level = def.level;
-    game.tempo = def.speedMult * DIFFICULTIES[difficultyKey].speedScale;
+    game.tempo = def.speedMult;
     game.levelScore = 0;
     updateHudNumbers();
   }
@@ -1399,7 +1370,6 @@ function saveBestRecordIfHigher(scoreVal, lvlVal, lapsVal) {
     bestMeta = {
       level: lvlVal,
       laps: lapsVal,
-      diff: DIFFICULTIES[difficultyKey].label,
       style: signalStyle === 'arm' ? 'Armseinen' : 'Lichtseinen',
     };
     try {
@@ -1430,7 +1400,6 @@ function retryCurrentLevel() {
 
 function startLevel(lvlNum) {
   ensureAudio();
-  const diff = DIFFICULTIES[difficultyKey];
   const lvl = getLevelDef(lvlNum);
 
   game.level = lvlNum;
@@ -1440,7 +1409,7 @@ function startLevel(lvlNum) {
   game.levelScore = 0;
   game.levelLaps = 0;
   game.levelRefills = 0;
-  game.tempo = lvl.speedMult * diff.speedScale;
+  game.tempo = lvl.speedMult;
   game.nextRosterIdx = 1;
   game.pendingSpawn = null;
   game.lastSpawnAtSec = 0;
@@ -1494,7 +1463,7 @@ function completeCurrentLevel() {
     try { localStorage.setItem(STORAGE_LVL_KEY, String(maxUnlockedLevel)); } catch {}
   }
 
-  const nextEffSpd = (nextLvl.speedMult * DIFFICULTIES[difficultyKey].speedScale).toFixed(2);
+  const nextEffSpd = nextLvl.speedMult.toFixed(2);
   document.getElementById('lcTitle').textContent = `🎉 Level ${lvl.level} Gehaald!`;
   document.getElementById('lcSub').textContent = `"${lvl.title}" uitstekend gedraaid — alle stoomketels veilig op druk!`;
   document.getElementById('lcLevelScore').textContent = Math.floor(game.levelScore);
@@ -1588,7 +1557,6 @@ function getScoreCardPayload(ctxId) {
       bestScore: Math.max(bestScore, sc),
       level: lvl,
       laps,
-      diff: useCurrent ? DIFFICULTIES[difficultyKey].label : (bestMeta.diff || 'Normaal'),
       style: useCurrent ? (signalStyle === 'arm' ? 'Armseinen' : 'Lichtseinen') : (bestMeta.style || 'Lichtseinen'),
       isRecord: sc > 0 && sc >= bestScore,
     };
@@ -1600,7 +1568,6 @@ function getScoreCardPayload(ctxId) {
     bestScore: showBest,
     level: game.level,
     laps: game.laps,
-    diff: DIFFICULTIES[difficultyKey].label,
     style: signalStyle === 'arm' ? 'Armseinen' : 'Lichtseinen',
     isRecord: sc > 0 && sc >= bestScore,
   };
@@ -1681,7 +1648,7 @@ function renderScoreCardCanvas(info, displayName) {
   const dateStr = now.toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit', year: 'numeric' });
   ctx.fillStyle = '#94a3b8';
   ctx.font = '600 14.5px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText(`${dateStr}  •  Modus: ${info.diff}  •  ${info.style}`, 176, 134);
+  ctx.fillText(`${dateStr}  •  ${info.style}`, 176, 134);
 
   // 5. Naam & Rang balk
   drawRoundRect(ctx, 44, 174, W - 88, 68, 14);
@@ -1947,8 +1914,6 @@ document.addEventListener('keydown', (e) => {
 // 6. SIMULATION STEP (FYSIKA, SEINEN, TANKBEURT, TRAVERSE SPAWN, BOTSING)
 // ============================================================================
 function stepGame(dtSec) {
-  const diff = DIFFICULTIES[difficultyKey];
-
   // Animeer armseinen altijd vloeiend (ook tijdens kleine pauzes)
   for (const sig of game.signals) {
     const targetAng = sig.isRed ? 0 : 45;
@@ -1986,10 +1951,10 @@ function stepGame(dtSec) {
   const lvl = getLevelDef(game.level);
   game.elapsedSec += dtSec;
 
-  // Effectieve snelheid op basis van huidig Level + hele lichte stijging binnen het level
-  const inLevelBoost = Math.min(0.16, (game.elapsedSec / 60) * 0.05);
-  game.tempo = (lvl.speedMult + inLevelBoost) * diff.speedScale;
-  const effDrain = lvl.drainMult * diff.drainScale;
+  // Effectieve snelheid op basis van huidig Level + hele subtiele opbouw binnen het level
+  const inLevelBoost = Math.min(0.06, (game.elapsedSec / 60) * 0.02);
+  game.tempo = lvl.speedMult + inLevelBoost;
+  const effDrain = lvl.drainMult;
 
   // 1. Nieuwe locomotieven via de Draaischijf / Traverse plannen en laten invoegen
   stepTraverseSpawner(dtSec, lvl);
@@ -2081,8 +2046,8 @@ function stepGame(dtSec) {
       const wasBelow = (tr.water < 99.5 || tr.coal < 99.5);
       tr.refilling = true;
       tr.stalled = false;
-      tr.water = Math.min(100, tr.water + diff.refillPerSec * dtSec);
-      tr.coal  = Math.min(100, tr.coal  + diff.refillPerSec * 1.1 * dtSec);
+      tr.water = Math.min(100, tr.water + REFILL_PER_SEC * dtSec);
+      tr.coal  = Math.min(100, tr.coal  + REFILL_PER_SEC * 1.1 * dtSec);
 
       if (tr.water >= 99.9 && tr.coal >= 99.9) {
         tr.water = 100;
@@ -2627,9 +2592,9 @@ function renderParkBackdrop() {
     ${svgTree(972, 108, 17, 2)}
     ${svgBush(824, 96, 10)}
 
-    <!-- Officieel Stoomgroep Zuid N.V.M. Clublogo linksonder op de kaart -->
+    <!-- Officieel Stoomgroep Zuid N.V.M. Clublogo linksonder (strak in het ingezoomde beeld!) -->
     <g filter="url(#cardShadow)" pointer-events="none">
-      <image href="${SGZ_LOGO_DATA_URI}" x="18" y="466" width="114" height="114" preserveAspectRatio="xMidYMid meet"/>
+      <image href="${SGZ_LOGO_DATA_URI}" x="102" y="426" width="94" height="94" preserveAspectRatio="xMidYMid meet"/>
     </g>
 
     <!-- Rijrichting pijltjes langs de rode baan -->
@@ -3010,29 +2975,11 @@ function renderSvgDynamic() {
       `;
     }
 
-    // Compact water/kolen metertje naast de locomotief — wijkt slim uit voor ALLE seinkaarten (nooit over Sein 1!)
+    // Stabiel water/kolen metertje: blijft ALTIJD rustig recht boven de locomotief (geen gespring of gezwaai!)
     if (game.phase === 'MENU') continue;
     const hp = getTrackPoint(tr.headPos);
-    // Bij het Station (m=170..216) standaard naar links (perronzijde) plaatsen i.p.v. richting Sein 1!
-    const preferInner = (tr.headPos >= 170 && tr.headPos <= 216);
-    let side = preferInner ? -1 : 1;
-    let mx = hp.x + hp.nx * 25 * side;
-    let my = hp.y + hp.ny * 25 * side;
-
-    const hitsAnySignal = (x, y) => SIGNALS.some(sig => {
-      const halfW = getSignalCardWidth(sig) / 2 + 34;
-      return Math.abs(x - sig.cardX) < halfW && Math.abs(y - sig.cardY) < 40;
-    });
-    if (hitsAnySignal(mx, my)) {
-      const altX = hp.x - hp.nx * 26 * side;
-      const altY = hp.y - hp.ny * 26 * side;
-      if (!hitsAnySignal(altX, altY)) {
-        mx = altX;
-        my = altY;
-      }
-    }
-    mx = Math.max(36, Math.min(986, mx));
-    my = Math.max(22, Math.min(578, my));
+    const mx = hp.x;
+    const my = hp.y - 21;
 
     const waterLow = tr.water < 25;
     const coalLow  = tr.coal < 25;
